@@ -2,15 +2,25 @@ package game
 
 import "base:runtime"
 import "core:fmt"
-import "core:log"
-import "core:strings"
 import rl "vendor:raylib"
 
-Load_Directory_File :: runtime.Load_Directory_File
+ASSET_MAP: map[string][]byte
+ASSETS_SOUND_EFFECTS: []runtime.Load_Directory_File = #load_directory("../../assets/sound_effects")
 
 iosevka_font: rl.Font
 
+click_sound_effect: rl.Sound
+
 init_assets :: proc() {
+	add_assets("sound_effects", ASSETS_SOUND_EFFECTS)
+}
+
+
+add_assets :: proc(folder: string, files: []runtime.Load_Directory_File) {
+	for file in files {
+		key := fmt.aprintf("%s/%s", folder, file.name)
+		ASSET_MAP[key] = file.data
+	}
 }
 
 load_ascii_font :: proc(path: cstring, font_size: i32) -> rl.Font {
@@ -39,10 +49,10 @@ load_ascii_font :: proc(path: cstring, font_size: i32) -> rl.Font {
 		'█',
 		'·',
 		'•',
-        '∧',
-        '∨',
-        '<',
-        '>',
+		'∧',
+		'∨',
+		'<',
+		'>',
 	}
 	for r in extras {
 		append(&codepoints, r)
@@ -55,8 +65,21 @@ load_ascii_font :: proc(path: cstring, font_size: i32) -> rl.Font {
 
 load_assets :: proc() {
 	iosevka_font = load_ascii_font("./assets/fonts/IosevkaFixed-Regular.ttf", 24)
+	click_sound_effect = load_sound("sound_effects/click.wav")
+}
+
+get_asset_data :: proc(name: string) -> []u8 {
+	return ASSET_MAP[name]
+}
+load_sound :: proc(name: string) -> rl.Sound {
+	data := get_asset_data(name)
+	wave := rl.LoadWaveFromMemory(".wav", raw_data(data), i32(len(data)))
+	sound := rl.LoadSoundFromWave(wave)
+	rl.UnloadWave(wave)
+	return sound
 }
 
 unload_assets :: proc() {
-    rl.UnloadFont(iosevka_font)
+	// rl.UnloadFont(iosevka_font)
+	rl.UnloadSound(click_sound_effect)
 }

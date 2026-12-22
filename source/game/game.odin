@@ -36,6 +36,7 @@ init :: proc() {
 		rl.InitWindow(DISPLAY_WIDTH, DISPLAY_HEIGHT, "Out There")
 	}
 	rl.SetExitKey(.KEY_NULL)
+	rl.InitAudioDevice()
 
 	load_assets()
 
@@ -74,7 +75,9 @@ parent_window_size_changed :: proc(w, h: int) {
 }
 
 shutdown :: proc() {
+	rl.CloseAudioDevice()
 	rl.CloseWindow()
+	unload_assets()
 }
 
 should_run :: proc() -> bool {

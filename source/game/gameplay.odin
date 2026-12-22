@@ -167,6 +167,8 @@ update_gameplay :: proc(game_state: ^GameState) {
 		new_pos := Coord{current_pos.x + i32(dir.x), current_pos.y + i32(dir.y)}
 		set_player_pos(game_state, new_pos)
 
+		rl.PlaySound(click_sound_effect)
+
 		check_actions(game_state)
 	}
 
@@ -176,6 +178,7 @@ update_gameplay :: proc(game_state: ^GameState) {
 		set_player_pos(game_state, trail_coord)
 		gp.player_direction = trail_cell.direction
 		delete_key(&gp.trail_map, trail_coord)
+		rl.PlaySound(click_sound_effect)
 	}
 
 	// Ease camera_offset smoothly back to {0, 0}
