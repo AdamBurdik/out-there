@@ -21,10 +21,12 @@ ACTION_DEFINITIONS :: [ActionType]ActionDefinition {
 	.CHANGE_DIRECTION_RIGHT = {sequence = "right"},
 }
 
-try_change_direction :: proc(game_state: ^GameState, new_dir: CardinalDirection) {
+try_change_direction :: proc(game_state: ^GameState, new_dir: CardinalDirection) -> bool {
 	if new_dir != get_oposite_direction(game_state.gameplay.player_direction) {
 		game_state.gameplay.player_direction = new_dir
+		return true
 	}
+	return false
 }
 
 execute_action :: proc(game_state: ^GameState, action: ActionType) {
@@ -32,13 +34,13 @@ execute_action :: proc(game_state: ^GameState, action: ActionType) {
 
 	switch action {
 	case .CHANGE_DIRECTION_UP:
-		try_change_direction(game_state, .UP)
+		if try_change_direction(game_state, .UP) do highlight_last_n_from_trail(game_state, 2)
 	case .CHANGE_DIRECTION_DOWN:
-		try_change_direction(game_state, .DOWN)
+		if try_change_direction(game_state, .DOWN) do highlight_last_n_from_trail(game_state, 4)
 	case .CHANGE_DIRECTION_LEFT:
-		try_change_direction(game_state, .LEFT)
+		if try_change_direction(game_state, .LEFT) do highlight_last_n_from_trail(game_state, 4)
 	case .CHANGE_DIRECTION_RIGHT:
-		try_change_direction(game_state, .RIGHT)
+		if try_change_direction(game_state, .RIGHT) do highlight_last_n_from_trail(game_state, 5)
 	}
 }
 

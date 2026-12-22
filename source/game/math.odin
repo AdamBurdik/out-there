@@ -109,6 +109,11 @@ ease_in_out_cubic :: proc(t: f32) -> f32 {
 	return 1 - math.pow(-2 * t + 2, 3) / 2
 }
 
+ease_out_cubic :: proc(t: f32) -> f32 {
+	inv := 1 - t
+	return 1 - inv * inv * inv
+}
+
 get_direction_between :: proc(from, to: Coord) -> CardinalDirection {
 	delta_x := to.x - from.x
 	delta_y := to.y - from.y

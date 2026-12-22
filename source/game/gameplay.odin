@@ -5,27 +5,32 @@ import "core:strings"
 import rl "vendor:raylib"
 
 FONT_SIZE :: 24
-
+CAMERA_MOVE_DURATION :: 0.3
 ALLOWED_CHARS :: "abcdefghijklmnopqrstuvwxyz_-?!.,@#()[]"
 
 GameplayState :: struct {
-	player_pos:       Coord,
-	player_direction: CardinalDirection,
-	trail_map:        map[Coord]TrailCell,
-	trail:            [dynamic]Coord,
+	player_pos:          Coord,
+	camera_offset:       rl.Vector2,
+	camera_start_offset: rl.Vector2,
+	camera_moving_t:     f32,
+	player_direction:    CardinalDirection,
+	trail_map:           map[Coord]TrailCell,
+	trail:               [dynamic]Coord,
 }
 
 TrailCell :: struct {
-	char:      rune,
-	coord:     Coord,
-	direction: CardinalDirection,
+	char:           rune,
+	coord:          Coord,
+	direction:      CardinalDirection,
+	color:          rl.Color,
+	is_highlighted: bool,
 }
 
 get_n_from_trail :: proc(game_state: ^GameState, amount: int) -> (string, int) {
 	trail := &game_state.gameplay.trail
 	builder := strings.builder_make(context.temp_allocator)
 
-	for i := 0; i < int(amount); i += 1 {
+	for i := 0; i < amount; i += 1 {
 
 		if i >= len(trail) {
 			return strings.to_string(builder), i
@@ -36,6 +41,21 @@ get_n_from_trail :: proc(game_state: ^GameState, amount: int) -> (string, int) {
 	}
 
 	return strings.to_string(builder), amount
+}
+
+highlight_last_n_from_trail :: proc(game_state: ^GameState, amount: int) {
+	trail := &game_state.gameplay.trail
+
+	for i := 0; i < amount; i += 1 {
+
+		if i >= len(trail) {
+			return
+		}
+
+		trail_coord := trail[len(trail) - 1 - i]
+		trail_cell := &game_state.gameplay.trail_map[trail_coord]
+		trail_cell.is_highlighted = true
+	}
 }
 
 get_player_icon :: proc(game_state: ^GameState) -> rune {
@@ -57,11 +77,16 @@ draw_gameplay :: proc(game_state: ^GameState) {
 	cell_w := cell_size.x
 	cell_h := i32(FONT_SIZE)
 
+	center_x := game_state.columns / 2
+	center_y := game_state.rows / 2
+	cam_x := f32(game_state.gameplay.player_pos.x) + game_state.gameplay.camera_offset.x
+	cam_y := f32(game_state.gameplay.player_pos.y) + game_state.gameplay.camera_offset.y
+
 	for y: i32 = 0; y < game_state.rows; y += 1 {
 		for x: i32 = 0; x < game_state.columns; x += 1 {
 			rl.DrawTextCodepoint(
 				iosevka_font,
-				' ', // or tile.glyph
+				' ',
 				{f32(x) * cell_w, f32(y * cell_h)},
 				FONT_SIZE,
 				rl.WHITE,
@@ -69,39 +94,60 @@ draw_gameplay :: proc(game_state: ^GameState) {
 		}
 	}
 
-	// Draw trail
+	// Draw trail relative to the eased camera position
 	for trail_coord in game_state.gameplay.trail {
-        if trail_coord == game_state.gameplay.player_pos {
-            continue
-        }
-        
+		if trail_coord == game_state.gameplay.player_pos {
+			continue
+		}
+
 		trail_cell, exists := game_state.gameplay.trail_map[trail_coord]
-        if !exists {
-            continue
-        }
+		if !exists {
+			continue
+		}
+
+		screen_x := f32(center_x) + (f32(trail_cell.coord.x) - cam_x)
+		screen_y := f32(center_y) + (f32(trail_cell.coord.y) - cam_y)
+		if screen_x <= -1 ||
+		   screen_x >= f32(game_state.columns) ||
+		   screen_y <= -1 ||
+		   screen_y >= f32(game_state.rows) {
+			continue
+		}
+
+		text_color := trail_cell.color
+		if trail_cell.is_highlighted {
+			text_color = rl.BLACK
+
+			rl.DrawRectangleRec({
+				screen_x * cell_w, screen_y * f32(cell_h),
+				cell_w, f32(cell_h),
+			}, trail_cell.color)
+		}
 
 		rl.DrawTextCodepoint(
 			iosevka_font,
 			trail_cell.char,
-			{f32(trail_cell.coord.x) * cell_w, f32(trail_cell.coord.y * cell_h)},
+			{screen_x * cell_w, screen_y * f32(cell_h)},
 			FONT_SIZE,
-			rl.WHITE,
+			text_color,
 		)
 	}
+
+	player_screen_x := f32(center_x) + (f32(game_state.gameplay.player_pos.x) - cam_x)
+	player_screen_y := f32(center_y) + (f32(game_state.gameplay.player_pos.y) - cam_y)
 
 	rl.DrawTextCodepoint(
 		iosevka_font,
 		get_player_icon(game_state),
-		{
-			f32(game_state.gameplay.player_pos.x) * cell_w,
-			f32(game_state.gameplay.player_pos.y * cell_h),
-		},
+		{player_screen_x * cell_w, player_screen_y * f32(cell_h)},
 		FONT_SIZE,
 		rl.WHITE,
 	)
 }
 
 update_gameplay :: proc(game_state: ^GameState) {
+	gp := &game_state.gameplay
+
 	for r := rl.GetCharPressed(); r > 0; r = rl.GetCharPressed() {
 		// Force A-Z to lowercase
 		if r >= 'A' && r <= 'Z' {
@@ -112,23 +158,46 @@ update_gameplay :: proc(game_state: ^GameState) {
 			continue
 		}
 
-		current_pos := game_state.gameplay.player_pos
+		current_pos := gp.player_pos
 
-		append(&game_state.gameplay.trail, current_pos)
-        game_state.gameplay.trail_map[current_pos] = TrailCell{r, current_pos, game_state.gameplay.player_direction}
+		append(&gp.trail, current_pos)
+		gp.trail_map[current_pos] = TrailCell{r, current_pos, gp.player_direction, rl.WHITE, false}
 
-		dir := get_direction_vector(game_state.gameplay.player_direction)
+		dir := get_direction_vector(gp.player_direction)
 		new_pos := Coord{current_pos.x + i32(dir.x), current_pos.y + i32(dir.y)}
-		game_state.gameplay.player_pos = new_pos
+		set_player_pos(game_state, new_pos)
 
 		check_actions(game_state)
 	}
 
-	if rl.IsKeyPressed(.BACKSPACE) && len(game_state.gameplay.trail) > 0 {
-		trail_coord := pop(&game_state.gameplay.trail)
-        trail_cell := game_state.gameplay.trail_map[trail_coord]
-		game_state.gameplay.player_pos = trail_coord
-		game_state.gameplay.player_direction = trail_cell.direction
-        delete_key(&game_state.gameplay.trail_map, trail_coord)
+	if rl.IsKeyPressed(.BACKSPACE) && len(gp.trail) > 0 {
+		trail_coord := pop(&gp.trail)
+		trail_cell := gp.trail_map[trail_coord]
+		set_player_pos(game_state, trail_coord)
+		gp.player_direction = trail_cell.direction
+		delete_key(&gp.trail_map, trail_coord)
 	}
+
+	// Ease camera_offset smoothly back to {0, 0}
+	if gp.camera_moving_t < 1 {
+		gp.camera_moving_t = min(gp.camera_moving_t + rl.GetFrameTime() / CAMERA_MOVE_DURATION, 1)
+		eased := ease_out_cubic(gp.camera_moving_t)
+		gp.camera_offset = {
+			gp.camera_start_offset.x * (1 - eased),
+			gp.camera_start_offset.y * (1 - eased),
+		}
+	}
+}
+
+set_player_pos :: proc(game_state: ^GameState, new_pos: Coord) {
+	gp := &game_state.gameplay
+	old_pos := gp.player_pos
+	gp.player_pos = new_pos
+
+	gp.camera_offset = {
+		gp.camera_offset.x + f32(old_pos.x - new_pos.x),
+		gp.camera_offset.y + f32(old_pos.y - new_pos.y),
+	}
+	gp.camera_start_offset = gp.camera_offset
+	gp.camera_moving_t = 0
 }
