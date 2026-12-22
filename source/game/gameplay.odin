@@ -14,8 +14,14 @@ GameplayState :: struct {
 	camera_start_offset: rl.Vector2,
 	camera_moving_t:     f32,
 	player_direction:    CardinalDirection,
+
+	// Trail
 	trail_map:           map[Coord]TrailCell,
 	trail:               [dynamic]Coord,
+
+	// Collectables
+	collectables_lookup: map[Coord]CollectableCell,
+	collectables_map:    map[int]Collectable,
 }
 
 TrailCell :: struct {
@@ -75,21 +81,48 @@ get_player_icon :: proc(game_state: ^GameState) -> rune {
 draw_gameplay :: proc(game_state: ^GameState) {
 	cell_size := rl.MeasureTextEx(iosevka_font, "M", FONT_SIZE, 0)
 	cell_w := cell_size.x
-	cell_h := i32(FONT_SIZE)
+	cell_h := FONT_SIZE
 
 	center_x := game_state.columns / 2
 	center_y := game_state.rows / 2
 	cam_x := f32(game_state.gameplay.player_pos.x) + game_state.gameplay.camera_offset.x
 	cam_y := f32(game_state.gameplay.player_pos.y) + game_state.gameplay.camera_offset.y
 
-	for y: i32 = 0; y < game_state.rows; y += 1 {
-		for x: i32 = 0; x < game_state.columns; x += 1 {
+	for y := 0; y < game_state.rows; y += 1 {
+		for x := 0; x < game_state.columns; x += 1 {
 			rl.DrawTextCodepoint(
 				iosevka_font,
 				' ',
 				{f32(x) * cell_w, f32(y * cell_h)},
 				FONT_SIZE,
 				rl.WHITE,
+			)
+		}
+	}
+
+	// Draw collectables
+	for coord, collectable in game_state.gameplay.collectables_map {
+		text_color := collectable.color
+		if collectable.is_collected {
+			text_color = rl.BLACK}
+
+		for char, i in collectable.sequence {
+			screen_x := f32(center_x) + (f32(collectable.coord.x + i) - cam_x)
+			screen_y := f32(center_y) + (f32(collectable.coord.y) - cam_y)
+
+			// if collectable.is_collected {
+			// 	rl.DrawRectangleRec(
+			// 		{screen_x * cell_w, screen_y * f32(cell_h), cell_w, f32(cell_h)},
+			// 		collectable.color,
+			// 	)
+			// }
+
+			rl.DrawTextCodepoint(
+				iosevka_font,
+				char,
+				{screen_x * cell_w, screen_y * f32(cell_h)},
+				FONT_SIZE,
+				text_color,
 			)
 		}
 	}
@@ -115,14 +148,31 @@ draw_gameplay :: proc(game_state: ^GameState) {
 		}
 
 		text_color := trail_cell.color
+		background_color := rl.BLACK
+
 		if trail_cell.is_highlighted {
 			text_color = rl.BLACK
-
-			rl.DrawRectangleRec({
-				screen_x * cell_w, screen_y * f32(cell_h),
-				cell_w, f32(cell_h),
-			}, trail_cell.color)
+			background_color = trail_cell.color
 		}
+
+		collectable_cell, exist := game_state.gameplay.collectables_lookup[trail_coord]
+		if exist {
+			colectable := game_state.gameplay.collectables_map[collectable_cell.id]
+			if colectable.is_collected {
+				text_color = rl.BLACK
+				background_color = colectable.color
+			} else if trail_cell.char == colectable.sequence[collectable_cell.sequence_index] {
+				text_color = colectable.color
+				background_color = rl.BLACK
+			} else {
+				background_color = rl.RED
+			}
+		}
+
+		rl.DrawRectangleRec(
+				{screen_x * cell_w, screen_y * f32(cell_h), cell_w, f32(cell_h)},
+				background_color,
+			)
 
 		rl.DrawTextCodepoint(
 			iosevka_font,
@@ -136,6 +186,7 @@ draw_gameplay :: proc(game_state: ^GameState) {
 	player_screen_x := f32(center_x) + (f32(game_state.gameplay.player_pos.x) - cam_x)
 	player_screen_y := f32(center_y) + (f32(game_state.gameplay.player_pos.y) - cam_y)
 
+	// Player head
 	rl.DrawTextCodepoint(
 		iosevka_font,
 		get_player_icon(game_state),
@@ -164,12 +215,13 @@ update_gameplay :: proc(game_state: ^GameState) {
 		gp.trail_map[current_pos] = TrailCell{r, current_pos, gp.player_direction, rl.WHITE, false}
 
 		dir := get_direction_vector(gp.player_direction)
-		new_pos := Coord{current_pos.x + i32(dir.x), current_pos.y + i32(dir.y)}
+		new_pos := Coord{current_pos.x + int(dir.x), current_pos.y + int(dir.y)}
 		set_player_pos(game_state, new_pos)
 
 		rl.PlaySound(click_sound_effect)
 
 		check_actions(game_state)
+		check_collectables(game_state)
 	}
 
 	if rl.IsKeyPressed(.BACKSPACE) && len(gp.trail) > 0 {

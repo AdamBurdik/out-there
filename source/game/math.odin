@@ -13,8 +13,8 @@ CardinalDirection :: enum {
 }
 
 Coord :: struct {
-	x: i32,
-	y: i32,
+	x: int,
+	y: int,
 }
 
 get_direction_vector :: proc(direction: CardinalDirection) -> rl.Vector2 {
@@ -120,7 +120,7 @@ get_direction_between :: proc(from, to: Coord) -> CardinalDirection {
 
 	for direction in CardinalDirection {
 		vec := get_direction_vector(direction)
-		if i32(vec.x) == delta_x && i32(vec.y) == delta_y {
+		if int(vec.x) == delta_x && int(vec.y) == delta_y {
 			return direction
 		}
 	}
@@ -159,7 +159,7 @@ get_tile_from_angle :: proc(start: Coord, angle_rad: f32, distance: f32) -> Coor
 	x2 := f32(x1) + distance * math.cos(angle_rad)
 	y2 := f32(y1) + distance * math.sin(angle_rad)
 
-	return {i32(math.round(x2)), i32(math.round(y2))}
+	return {int(math.round(x2)), int(math.round(y2))}
 }
 
 shuffle_slice :: proc(arr: [dynamic]$T) {

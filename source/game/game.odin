@@ -7,6 +7,7 @@ import "core:fmt"
 import "core:log"
 import "core:strings"
 import rl "vendor:raylib"
+import "core:unicode/utf8"
 
 run: bool
 
@@ -18,8 +19,8 @@ game_state: GameState
 
 GameState :: struct {
 	gameplay: GameplayState,
-	rows:     i32,
-	columns:  i32,
+	rows:     int,
+	columns:  int,
 	cell_w:   f32,
 }
 
@@ -47,12 +48,24 @@ init :: proc() {
 		player_direction = .RIGHT,
 		player_pos       = {20, 20},
 	}
+
+	game_state.gameplay.collectables_map[0] = {
+		id = 0,
+		coord = {28, 5},
+		sequence = utf8.string_to_runes("scrap"),
+		color = rl.GREEN,
+	}
+	game_state.gameplay.collectables_lookup[{28, 5}] = {0, 0}
+	game_state.gameplay.collectables_lookup[{29, 5}] = {0, 1}
+	game_state.gameplay.collectables_lookup[{30, 5}] = {0, 2}
+	game_state.gameplay.collectables_lookup[{31, 5}] = {0, 3}
+	game_state.gameplay.collectables_lookup[{32, 5}] = {0, 4}
 }
 
 update :: proc() {
 	// Update grid dimensions based on actual screen size
-	game_state.columns = i32(f32(rl.GetScreenWidth()) / game_state.cell_w)
-	game_state.rows = rl.GetScreenHeight() / FONT_SIZE
+	game_state.columns = int(f32(rl.GetScreenWidth()) / game_state.cell_w)
+	game_state.rows = int(rl.GetScreenHeight() / FONT_SIZE)
 
 	// Update stuff
 	update_gameplay(&game_state)

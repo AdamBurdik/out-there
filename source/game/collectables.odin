@@ -1,0 +1,63 @@
+package game
+
+import rl "vendor:raylib"
+
+Collectable :: struct {
+	id:           int,
+	coord:        Coord,
+	color:        rl.Color,
+	sequence:     []rune,
+	is_collected: bool,
+}
+
+CollectableCell :: struct {
+	id:             int,
+	sequence_index: int,
+}
+
+check_collectable :: proc(game_state: ^GameState, collectable: ^Collectable) -> bool {
+	trail_map := &game_state.gameplay.trail_map
+
+	for char, i in collectable.sequence {
+		current_pos := Coord{collectable.coord.x + i, collectable.coord.y}
+
+		trail_cell := trail_map[current_pos]
+		if char != trail_cell.char {
+			return false
+		}
+	}
+
+	// TODO: Give reward
+
+	collectable.is_collected = true
+	return true
+}
+
+check_collectables :: proc(game_state: ^GameState) {
+	to_remove := make([dynamic]type_of(Collectable{}.id), context.temp_allocator)
+
+	for _, &collectable in game_state.gameplay.collectables_map {
+		if collectable.is_collected {
+			continue
+		}
+
+		if check_collectable(game_state, &collectable) {
+			append(&to_remove, collectable.id)
+		}
+	}
+
+	for id in to_remove {
+		collectable := &game_state.gameplay.collectables_map[id]
+		for _, i in collectable.sequence {
+			current_pos := Coord{collectable.coord.x + i, collectable.coord.y}
+			delete_key(&game_state.gameplay.collectables_lookup, current_pos)
+
+			if trail_cell, exist := &game_state.gameplay.trail_map[current_pos]; exist {
+				trail_cell.color = collectable.color
+				trail_cell.is_highlighted = true
+			}
+
+		}
+		delete_key(&game_state.gameplay.collectables_map, id)
+	}
+}
