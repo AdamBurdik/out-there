@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -eu
+
+if [[ "$(uname -s)" == "Linux" ]] && [ ! -f "$HOME/.local/lib/libraygui.a" ]; then
+	mkdir -p "$HOME/.local/lib"
+	clang -c -x c deps/raygui.h -DRAYGUI_IMPLEMENTATION -Ideps -o /tmp/raygui.o
+	ar rcs "$HOME/.local/lib/libraygui.a" /tmp/raygui.o
+	rm -f /tmp/raygui.o
+fi
+
+OUT_DIR="build/desktop"
+mkdir -p $OUT_DIR
+odin build source/main_desktop \
+	-strict-style \
+	-out:$OUT_DIR/out_there \
+	-extra-linker-flags:"-L$HOME/.local/lib" \
+	# -debug
+
+cp -R ./assets/ ./$OUT_DIR/
+echo "Desktop build created in ${OUT_DIR}"

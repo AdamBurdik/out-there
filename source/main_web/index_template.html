@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en-us">
+
+<head>
+	<meta charset="utf-8">
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+
+	<title>Out There</title>
+	<link rel="icon" type="image/png" href="icon.png">
+	<meta name="title" content="Out There">
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+
+	<style>
+		html,
+		body {
+			margin: 0;
+			overflow: hidden;
+			background-color: black;
+			width: 100%;
+			height: 100%;
+		}
+
+		canvas.game_canvas {
+			border: 0;
+			background-color: black;
+			width: 100vw !important;
+			height: 100vh !important;
+			display: block;
+			image-rendering: pixelated;
+			outline: none;
+		}
+
+		#loading {
+			position: fixed;
+			inset: 0;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			color: #aaa;
+			font: 16px monospace;
+			pointer-events: none;
+		}
+
+		#controls {
+			position: fixed;
+			top: 8px;
+			right: 8px;
+			display: flex;
+			gap: 6px;
+			opacity: 0;
+			transition: opacity 0.2s;
+		}
+
+		#controls.visible {
+			opacity: 1;
+		}
+
+		#controls button {
+			width: 36px;
+			height: 36px;
+			padding: 6px;
+			border: 0;
+			border-radius: 6px;
+			background: rgba(0, 0, 0, 0.55);
+			color: #fff;
+			cursor: pointer;
+		}
+
+		#controls button:hover {
+			background: rgba(60, 60, 60, 0.8);
+		}
+
+		#controls svg {
+			width: 100%;
+			height: 100%;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 2;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+		}
+	</style>
+</head>
+
+<body>
+	<canvas class="game_canvas" id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"
+		onmousedown="event.target.focus()" onkeydown="event.preventDefault()"></canvas>
+
+	<div id="loading">Loading...</div>
+
+	<div id="controls">
+		<button id="fullscreen_button" title="Fullscreen" aria-label="Fullscreen">
+			<svg id="icon_enter" viewBox="0 0 24 24">
+				<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+			</svg>
+			<svg id="icon_exit" viewBox="0 0 24 24" style="display: none">
+				<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+			</svg>
+		</button>
+	</div>
+
+	<script type="text/javascript" src="odin.js"></script>
+	<script>
+		window.saveGameToBrowser = function (saveName, base64Data) {
+			try {
+				const jsonStr = atob(base64Data);
+				localStorage.setItem(saveName, jsonStr);
+				console.log("Game saved successfully for key:", saveName);
+			} catch (e) {
+				console.warn("Save failed:", e);
+			}
+		};
+
+		window.loadGameFromBrowser = function (saveName) {
+			try {
+				const jsonStr = localStorage.getItem(saveName);
+				if (!jsonStr) return "";
+				return btoa(jsonStr);
+			} catch (e) {
+				console.warn("Load failed:", e);
+				return "";
+			}
+		};
+
+		const canvas = document.getElementById("canvas");
+		const controls = document.getElementById("controls");
+		const fullscreenButton = document.getElementById("fullscreen_button");
+
+		const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+		const canFullscreen = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+
+		function toggleFullscreen() {
+			const root = document.documentElement;
+			if (fullscreenElement()) {
+				(document.exitFullscreen || document.webkitExitFullscreen).call(document);
+			} else {
+				(root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+			}
+			canvas.focus();
+		}
+
+		if (canFullscreen) {
+			fullscreenButton.addEventListener("click", toggleFullscreen);
+			["fullscreenchange", "webkitfullscreenchange"].forEach((name) => {
+				document.addEventListener(name, () => {
+					const active = !!fullscreenElement();
+					document.getElementById("icon_enter").style.display = active ? "none" : "";
+					document.getElementById("icon_exit").style.display = active ? "" : "none";
+				});
+			});
+		} else {
+			fullscreenButton.style.display = "none";
+		}
+
+		["mousedown", "mouseup", "touchstart", "touchend"].forEach((name) => {
+			controls.addEventListener(name, (e) => e.stopPropagation());
+		});
+
+		let hideTimer;
+		function showControls() {
+			controls.classList.add("visible");
+			clearTimeout(hideTimer);
+			hideTimer = setTimeout(() => controls.classList.remove("visible"), 2000);
+		}
+		window.addEventListener("mousemove", showControls);
+		window.addEventListener("touchstart", showControls, { passive: true });
+		showControls();
+
+		const WASM_FILE = "index.wasm";
+
+		let odinMemoryInterface = new odin.WasmMemoryInterface();
+		odinMemoryInterface.setIntSize(4);
+		let odinImports = odin.setupDefaultImports(odinMemoryInterface);
+		let exports;
+		let lastMemoryBuffer = null;
+		let emscriptenResizeHeap = null;
+
+		function syncEmscriptenMemory(mem) {
+			if (!mem || typeof Module === "undefined") return;
+			const buf = mem.buffer;
+			if (Module.HEAPU8 && Module.HEAPU8.buffer === buf) return;
+			Module.HEAP8 = new Int8Array(buf);
+			Module.HEAP16 = new Int16Array(buf);
+			Module.HEAP32 = new Int32Array(buf);
+			Module.HEAPU8 = new Uint8Array(buf);
+			Module.HEAPU16 = new Uint16Array(buf);
+			Module.HEAPU32 = new Uint32Array(buf);
+			Module.HEAPF32 = new Float32Array(buf);
+			Module.HEAPF64 = new Float64Array(buf);
+		}
+
+		function checkMemoryGrowth() {
+			if (!exports || !exports.memory) return;
+			const buf = exports.memory.buffer;
+			if (buf === lastMemoryBuffer) return;
+			lastMemoryBuffer = buf;
+
+			if (typeof Module.emscripten_notify_memory_growth === "function") {
+				Module.emscripten_notify_memory_growth(0);
+			} else if (typeof Module._emscripten_notify_memory_growth === "function") {
+				Module._emscripten_notify_memory_growth(0);
+			} else if (emscriptenResizeHeap) {
+				emscriptenResizeHeap(buf.byteLength);
+			}
+
+			syncEmscriptenMemory(exports.memory);
+		}
+
+		var Module = {
+			canvas: canvas,
+			instantiateWasm: (emscriptenImports, successCallback) => {
+				const wrappedEmscriptenImports = {};
+
+				for (const [nsName, ns] of Object.entries(emscriptenImports)) {
+					if (ns && typeof ns === "object") {
+						if (typeof ns.emscripten_resize_heap === "function") {
+							emscriptenResizeHeap = ns.emscripten_resize_heap;
+						}
+						const wrappedNs = {};
+						for (const [fnName, fn] of Object.entries(ns)) {
+							if (typeof fn === "function") {
+								wrappedNs[fnName] = (...args) => {
+									checkMemoryGrowth();
+									return fn(...args);
+								};
+							} else {
+								wrappedNs[fnName] = fn;
+							}
+						}
+						wrappedEmscriptenImports[nsName] = wrappedNs;
+					} else if (typeof ns === "function") {
+						if (nsName === "emscripten_resize_heap") {
+							emscriptenResizeHeap = ns;
+						}
+						wrappedEmscriptenImports[nsName] = (...args) => {
+							checkMemoryGrowth();
+							return ns(...args);
+						};
+					} else {
+						wrappedEmscriptenImports[nsName] = ns;
+					}
+				}
+
+				let imports = {
+					...odinImports,
+					...wrappedEmscriptenImports,
+				};
+
+				return WebAssembly.instantiateStreaming(fetch(WASM_FILE), imports).then((output) => {
+					exports = output.instance.exports;
+					odinMemoryInterface.setExports(exports);
+					odinMemoryInterface.setMemory(exports.memory);
+					lastMemoryBuffer = exports.memory.buffer;
+					const result = successCallback(output.instance, output.module);
+					syncEmscriptenMemory(exports.memory);
+					return result;
+				});
+			},
+			onRuntimeInitialized: () => {
+				exports._start();
+				checkMemoryGrowth();
+				exports.main_start();
+				checkMemoryGrowth();
+
+				function send_resize() {
+					const dpr = window.devicePixelRatio || 1;
+					exports.web_window_size_changed(
+						Math.round(window.innerWidth * dpr),
+						Math.round(window.innerHeight * dpr)
+					);
+				}
+
+				window.addEventListener('resize', send_resize, true);
+				send_resize();
+
+				let first_frame = true;
+				function do_main_update() {
+					checkMemoryGrowth();
+					if (!exports.main_update()) {
+						exports.main_end();
+						exports._end();
+						return;
+					}
+					if (first_frame) {
+						first_frame = false;
+						document.getElementById("loading").remove();
+						canvas.focus();
+					}
+					window.requestAnimationFrame(do_main_update);
+				}
+
+				window.requestAnimationFrame(do_main_update);
+			},
+		};
+	</script>
+
+	<!-- Emscripten injects its javascript here -->
+	{{{ SCRIPT }}}
+</body>
+
+</html>

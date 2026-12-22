@@ -1,0 +1,5 @@
+*.sublime-workspace
+build/
+/main_desktop
+.vercel
+.env*
