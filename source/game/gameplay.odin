@@ -69,7 +69,7 @@ draw_gameplay :: proc(game_state: ^GameState) {
 		}
 	}
 
-	// Draw tail
+	// Draw trail
 	for trail_coord in game_state.gameplay.trail {
         if trail_coord == game_state.gameplay.player_pos {
             continue
