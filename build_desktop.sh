@@ -14,7 +14,7 @@ odin build source/main_desktop \
 	-strict-style \
 	-out:$OUT_DIR/out_there \
 	-extra-linker-flags:"-L$HOME/.local/lib" \
-	# -debug
+	-debug
 
 cp -R ./assets/ ./$OUT_DIR/
 echo "Desktop build created in ${OUT_DIR}"
