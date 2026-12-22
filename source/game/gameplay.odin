@@ -170,9 +170,9 @@ draw_gameplay :: proc(game_state: ^GameState) {
 		}
 
 		rl.DrawRectangleRec(
-				{screen_x * cell_w, screen_y * f32(cell_h), cell_w, f32(cell_h)},
-				background_color,
-			)
+			{screen_x * cell_w, screen_y * f32(cell_h), cell_w, f32(cell_h)},
+			background_color,
+		)
 
 		rl.DrawTextCodepoint(
 			iosevka_font,
@@ -185,6 +185,11 @@ draw_gameplay :: proc(game_state: ^GameState) {
 
 	player_screen_x := f32(center_x) + (f32(game_state.gameplay.player_pos.x) - cam_x)
 	player_screen_y := f32(center_y) + (f32(game_state.gameplay.player_pos.y) - cam_y)
+
+	rl.DrawRectangleRec(
+		{player_screen_x * cell_w, player_screen_y * f32(cell_h), cell_w, f32(cell_h)},
+		rl.BLACK,
+	)
 
 	// Player head
 	rl.DrawTextCodepoint(
