@@ -185,6 +185,7 @@ draw_ui_overlay :: proc(game_state: ^GameState) {
 	b := strings.builder_from_bytes(buf[:])
 	strings.write_string(&b, "BAG:")
 
+	// Draw the item names
 	for i in 0 ..< gameplay.inventory_capacity {
 		strings.write_string(&b, " [")
 		if i < len(gameplay.inventory) {
