@@ -8,14 +8,7 @@ FONT_SIZE :: 24
 CAMERA_MOVE_DURATION :: 0.3
 ALLOWED_CHARS :: "abcdefghijklmnopqrstuvwxyz_-?!.,@#()[]"
 
-GameplayMode :: enum {
-	EXPLORATION,
-	DEPOT,
-}
-
 GameplayState :: struct {
-	mode:                GameplayMode,
-
 	// Player stuff
 	player_pos:          Coord,
 	camera_offset:       rl.Vector2,
@@ -76,7 +69,12 @@ get_n_from_trail :: proc(game_state: ^GameState, amount: int) -> (string, int) {
 	return strings.to_string(builder), amount
 }
 
-highlight_last_n_from_trail :: proc(game_state: ^GameState, amount: int, color := rl.WHITE) {
+highlight_last_n_from_trail :: proc(
+	game_state: ^GameState,
+	amount: int,
+	fg := rl.WHITE,
+	bg := rl.BLACK,
+) {
 	trail := &game_state.gameplay.trail
 
 	for i := 0; i < amount; i += 1 {
@@ -88,7 +86,8 @@ highlight_last_n_from_trail :: proc(game_state: ^GameState, amount: int, color :
 		trail_coord := trail[len(trail) - 1 - i]
 		trail_cell := &game_state.gameplay.trail_map[trail_coord]
 		trail_cell.is_highlighted = true
-		trail_cell.foreground = color
+		trail_cell.foreground = fg
+		trail_cell.background = bg
 	}
 }
 
@@ -106,7 +105,7 @@ get_player_icon :: proc(game_state: ^GameState) -> rune {
 	log.panicf("Unhandled CardinalDirection case: %v", game_state.gameplay.player_direction)
 }
 
-draw_gameplay :: proc(game_state: ^GameState) {
+draw_gameplay_scene :: proc(game_state: ^GameState) {
 	cell_size := rl.MeasureTextEx(get_font(game_state), "M", FONT_SIZE, 0)
 	cell_w := cell_size.x
 	cell_h := FONT_SIZE
@@ -171,7 +170,7 @@ draw_gameplay :: proc(game_state: ^GameState) {
 		}
 
 		text_color := trail_cell.foreground
-		background_color := rl.BLACK
+		background_color := trail_cell.background
 
 		if trail_cell.is_highlighted {
 			text_color = rl.BLACK
@@ -243,7 +242,7 @@ draw_ui_overlay :: proc(game_state: ^GameState) {
 	render_glyph_string(game_state, {origin.x + 2, origin.y + 2}, label, rl.WHITE)
 }
 
-update_gameplay :: proc(game_state: ^GameState) {
+update_gameplay_scene :: proc(game_state: ^GameState) {
 	gameplay := &game_state.gameplay
 
 	for k := rl.GetKeyPressed(); k != .KEY_NULL; k = rl.GetKeyPressed() {
@@ -315,6 +314,12 @@ update_gameplay :: proc(game_state: ^GameState) {
 		gameplay.camera_offset = {
 			gameplay.camera_start_offset.x * (1 - eased),
 			gameplay.camera_start_offset.y * (1 - eased),
+		}
+	}
+
+	if ODIN_DEBUG {
+		if rl.IsKeyPressed(.F2) {
+			switch_scene(game_state, .DEPOT)
 		}
 	}
 }

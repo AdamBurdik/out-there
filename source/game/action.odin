@@ -24,12 +24,20 @@ ACTION_DEFINITIONS :: [ActionType]ActionDefinition {
 	.ENTER_STRUCTURE = {sequence = "enter"},
 }
 
-try_change_direction :: proc(game_state: ^GameState, new_dir: CardinalDirection) -> bool {
+try_change_direction :: proc(game_state: ^GameState, new_dir: CardinalDirection, length: int) {
+	fg: rl.Color
+	bg: rl.Color
+
 	if new_dir != get_oposite_direction(game_state.gameplay.player_direction) {
 		game_state.gameplay.player_direction = new_dir
-		return true
+		fg = rl.WHITE
+		bg = rl.WHITE
+	} else {
+		bg = rl.RED
+		fg = rl.RED
 	}
-	return false
+
+	highlight_last_n_from_trail(game_state, length, fg, bg)
 }
 
 execute_action :: proc(game_state: ^GameState, action: ActionType) {
@@ -37,18 +45,21 @@ execute_action :: proc(game_state: ^GameState, action: ActionType) {
 
 	switch action {
 	case .CHANGE_DIRECTION_UP:
-		if try_change_direction(game_state, .UP) do highlight_last_n_from_trail(game_state, 2)
+		try_change_direction(game_state, .UP, 2)
 	case .CHANGE_DIRECTION_DOWN:
-		if try_change_direction(game_state, .DOWN) do highlight_last_n_from_trail(game_state, 4)
+		try_change_direction(game_state, .DOWN, 4)
 	case .CHANGE_DIRECTION_LEFT:
-		if try_change_direction(game_state, .LEFT) do highlight_last_n_from_trail(game_state, 4)
+		try_change_direction(game_state, .LEFT, 4)
 	case .CHANGE_DIRECTION_RIGHT:
-		if try_change_direction(game_state, .RIGHT) do highlight_last_n_from_trail(game_state, 5)
+		try_change_direction(game_state, .RIGHT, 5)
 	case .ENTER_STRUCTURE:
 		found, structure := get_highlighted_structure(game_state)
 		if !found do return
 
-		// TODO: Enter structure UI
+		switch structure.type {
+		case .DEPOT:
+			switch_scene(game_state, .DEPOT)
+		}
 
 		log.debugf("Entering structure: %v", structure.type)
 		highlight_last_n_from_trail(game_state, 5, rl.ORANGE)

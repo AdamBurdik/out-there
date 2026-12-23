@@ -105,10 +105,10 @@ check_structures :: proc(game_state: ^GameState) {
 }
 
 get_highlighted_structure :: proc(game_state: ^GameState) -> (found: bool, structure: ^Structure) {
-    for &structure in game_state.gameplay.structures {
-        if structure.is_highlighted {
-            return true, &structure
-        }
-    }
-    return false, {}
+	for &structure in game_state.gameplay.structures {
+		if structure.is_highlighted {
+			return true, &structure
+		}
+	}
+	return false, {}
 }

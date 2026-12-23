@@ -18,6 +18,7 @@ DISPLAY_HEIGHT :: 1080
 game_state: GameState
 
 GameState :: struct {
+	scene:    Scene,
 	gameplay: GameplayState,
 	rows:     int,
 	columns:  int,
@@ -63,14 +64,27 @@ update :: proc() {
 	game_state.rows = int(rl.GetScreenHeight() / FONT_SIZE)
 
 	// Update stuff
-	update_gameplay(&game_state)
+	switch game_state.scene {
+	case .GAMEPLAY:
+		update_gameplay_scene(&game_state)
+	case .DEPOT:
+		update_depot_scene(&game_state)
+	}
 
 	// -- Actual Drawing --
 	rl.BeginDrawing()
 	{
 		rl.ClearBackground(rl.BLACK)
+		switch game_state.scene {
+		case .GAMEPLAY:
+			draw_gameplay_scene(&game_state)
+		case .DEPOT:
+			draw_depot_scene(&game_state)
+		}
 
-		draw_gameplay(&game_state)
+		if ODIN_DEBUG {
+			rl.DrawFPS(10, 10)
+		}
 	}
 
 	rl.EndDrawing()
