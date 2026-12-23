@@ -221,7 +221,7 @@ update_gameplay :: proc(game_state: ^GameState) {
 }
 
 set_player_pos :: proc(game_state: ^GameState, new_pos: Coord) {
-	gameyplay := &game_state.gameplay
+	gameplay := &game_state.gameplay
 	old_pos := gameplay.player_pos
 	gameplay.player_pos = new_pos
 
