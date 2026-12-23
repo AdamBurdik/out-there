@@ -50,18 +50,8 @@ init :: proc() {
 		inventory_capacity = 3,
 	}
 
-	game_state.gameplay.collectables_map[0] = {
-		id       = 0,
-		coord    = {28, 5},
-		sequence = utf8.string_to_runes("scrap"),
-		color    = rl.GREEN,
-		item     = .SCRAP,
-	}
-	game_state.gameplay.collectables_lookup[{28, 5}] = {0, 0}
-	game_state.gameplay.collectables_lookup[{29, 5}] = {0, 1}
-	game_state.gameplay.collectables_lookup[{30, 5}] = {0, 2}
-	game_state.gameplay.collectables_lookup[{31, 5}] = {0, 3}
-	game_state.gameplay.collectables_lookup[{32, 5}] = {0, 4}
+	spawn_collectable(&game_state, {28, 5}, .SCRAP, 0, utf8.string_to_runes("scrap"))
+	spawn_collectable(&game_state, {-30, 40}, .WIRE, 1, utf8.string_to_runes("wire"))
 }
 
 update :: proc() {

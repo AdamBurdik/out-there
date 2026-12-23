@@ -3,6 +3,7 @@ package game
 ItemType :: enum {
 	NONE,
 	SCRAP,
+	WIRE,
 }
 
 get_item_display_name :: proc(item: ItemType) -> string {
@@ -11,6 +12,8 @@ get_item_display_name :: proc(item: ItemType) -> string {
 		return ""
 	case .SCRAP:
 		return "Scrap"
+	case .WIRE:
+		return "wire"
 	}
 	return ""
 }

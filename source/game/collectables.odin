@@ -62,3 +62,22 @@ check_collectables :: proc(game_state: ^GameState) {
 		delete_key(&game_state.gameplay.collectables_map, id)
 	}
 }
+
+spawn_collectable :: proc(
+	game_state: ^GameState,
+	origin: Coord,
+	item: ItemType,
+	id: int,
+	sequence: []rune,
+) {
+	game_state.gameplay.collectables_map[id] = {
+		id       = id,
+		coord    = origin,
+		sequence = sequence,
+		color    = rl.GREEN,
+		item     = item,
+	}
+	for i := 0; i < len(sequence); i += 1 {
+		game_state.gameplay.collectables_lookup[{origin.x + i, origin.y}] = {id, i}
+	}
+}
