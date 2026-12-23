@@ -6,8 +6,8 @@ import "core:c"
 import "core:fmt"
 import "core:log"
 import "core:strings"
-import rl "vendor:raylib"
 import "core:unicode/utf8"
+import rl "vendor:raylib"
 
 run: bool
 
@@ -50,10 +50,10 @@ init :: proc() {
 	}
 
 	game_state.gameplay.collectables_map[0] = {
-		id = 0,
-		coord = {28, 5},
+		id       = 0,
+		coord    = {28, 5},
 		sequence = utf8.string_to_runes("scrap"),
-		color = rl.GREEN,
+		color    = rl.GREEN,
 	}
 	game_state.gameplay.collectables_lookup[{28, 5}] = {0, 0}
 	game_state.gameplay.collectables_lookup[{29, 5}] = {0, 1}

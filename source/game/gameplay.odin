@@ -88,17 +88,17 @@ draw_gameplay :: proc(game_state: ^GameState) {
 	cam_x := f32(game_state.gameplay.player_pos.x) + game_state.gameplay.camera_offset.x
 	cam_y := f32(game_state.gameplay.player_pos.y) + game_state.gameplay.camera_offset.y
 
-	for y := 0; y < game_state.rows; y += 1 {
-		for x := 0; x < game_state.columns; x += 1 {
-			rl.DrawTextCodepoint(
-				iosevka_font,
-				' ',
-				{f32(x) * cell_w, f32(y * cell_h)},
-				FONT_SIZE,
-				rl.WHITE,
-			)
-		}
-	}
+	// for y := 0; y < game_state.rows; y += 1 {
+	// 	for x := 0; x < game_state.columns; x += 1 {
+	// 		rl.DrawTextCodepoint(
+	// 			iosevka_font,
+	// 			' ',
+	// 			{f32(x) * cell_w, f32(y * cell_h)},
+	// 			FONT_SIZE,
+	// 			rl.WHITE,
+	// 		)
+	// 	}
+	// }
 
 	// Draw collectables
 	for coord, collectable in game_state.gameplay.collectables_map {
@@ -110,18 +110,11 @@ draw_gameplay :: proc(game_state: ^GameState) {
 			screen_x := f32(center_x) + (f32(collectable.coord.x + i) - cam_x)
 			screen_y := f32(center_y) + (f32(collectable.coord.y) - cam_y)
 
-			// if collectable.is_collected {
-			// 	rl.DrawRectangleRec(
-			// 		{screen_x * cell_w, screen_y * f32(cell_h), cell_w, f32(cell_h)},
-			// 		collectable.color,
-			// 	)
-			// }
-
-			rl.DrawTextCodepoint(
-				iosevka_font,
+			render_world_glyph(
+				game_state,
+				collectable.coord.x + i,
+				collectable.coord.y,
 				char,
-				{screen_x * cell_w, screen_y * f32(cell_h)},
-				FONT_SIZE,
 				text_color,
 			)
 		}
@@ -135,15 +128,6 @@ draw_gameplay :: proc(game_state: ^GameState) {
 
 		trail_cell, exists := game_state.gameplay.trail_map[trail_coord]
 		if !exists {
-			continue
-		}
-
-		screen_x := f32(center_x) + (f32(trail_cell.coord.x) - cam_x)
-		screen_y := f32(center_y) + (f32(trail_cell.coord.y) - cam_y)
-		if screen_x <= -1 ||
-		   screen_x >= f32(game_state.columns) ||
-		   screen_y <= -1 ||
-		   screen_y >= f32(game_state.rows) {
 			continue
 		}
 
@@ -169,40 +153,27 @@ draw_gameplay :: proc(game_state: ^GameState) {
 			}
 		}
 
-		rl.DrawRectangleRec(
-			{screen_x * cell_w, screen_y * f32(cell_h), cell_w, f32(cell_h)},
-			background_color,
-		)
-
-		rl.DrawTextCodepoint(
-			iosevka_font,
+		render_world_glyph(
+			game_state,
+			trail_cell.coord.x,
+			trail_cell.coord.y,
 			trail_cell.char,
-			{screen_x * cell_w, screen_y * f32(cell_h)},
-			FONT_SIZE,
 			text_color,
+			background_color,
 		)
 	}
 
-	player_screen_x := f32(center_x) + (f32(game_state.gameplay.player_pos.x) - cam_x)
-	player_screen_y := f32(center_y) + (f32(game_state.gameplay.player_pos.y) - cam_y)
-
-	rl.DrawRectangleRec(
-		{player_screen_x * cell_w, player_screen_y * f32(cell_h), cell_w, f32(cell_h)},
-		rl.BLACK,
-	)
-
-	// Player head
-	rl.DrawTextCodepoint(
-		iosevka_font,
+	render_world_glyph(
+		game_state,
+		game_state.gameplay.player_pos.x,
+		game_state.gameplay.player_pos.y,
 		get_player_icon(game_state),
-		{player_screen_x * cell_w, player_screen_y * f32(cell_h)},
-		FONT_SIZE,
 		rl.WHITE,
 	)
 }
 
 update_gameplay :: proc(game_state: ^GameState) {
-	gp := &game_state.gameplay
+	gameplay := &game_state.gameplay
 
 	for r := rl.GetCharPressed(); r > 0; r = rl.GetCharPressed() {
 		// Force A-Z to lowercase
@@ -214,12 +185,12 @@ update_gameplay :: proc(game_state: ^GameState) {
 			continue
 		}
 
-		current_pos := gp.player_pos
+		current_pos := gameplay.player_pos
 
-		append(&gp.trail, current_pos)
-		gp.trail_map[current_pos] = TrailCell{r, current_pos, gp.player_direction, rl.WHITE, false}
+		append(&gameplay.trail, current_pos)
+		gameplay.trail_map[current_pos] = TrailCell{r, current_pos, gameplay.player_direction, rl.WHITE, false}
 
-		dir := get_direction_vector(gp.player_direction)
+		dir := get_direction_vector(gameplay.player_direction)
 		new_pos := Coord{current_pos.x + int(dir.x), current_pos.y + int(dir.y)}
 		set_player_pos(game_state, new_pos)
 
@@ -229,35 +200,35 @@ update_gameplay :: proc(game_state: ^GameState) {
 		check_collectables(game_state)
 	}
 
-	if rl.IsKeyPressed(.BACKSPACE) && len(gp.trail) > 0 {
-		trail_coord := pop(&gp.trail)
-		trail_cell := gp.trail_map[trail_coord]
+	if rl.IsKeyPressed(.BACKSPACE) && len(gameplay.trail) > 0 {
+		trail_coord := pop(&gameplay.trail)
+		trail_cell := gameplay.trail_map[trail_coord]
 		set_player_pos(game_state, trail_coord)
-		gp.player_direction = trail_cell.direction
-		delete_key(&gp.trail_map, trail_coord)
+		gameplay.player_direction = trail_cell.direction
+		delete_key(&gameplay.trail_map, trail_coord)
 		rl.PlaySound(click_sound_effect)
 	}
 
 	// Ease camera_offset smoothly back to {0, 0}
-	if gp.camera_moving_t < 1 {
-		gp.camera_moving_t = min(gp.camera_moving_t + rl.GetFrameTime() / CAMERA_MOVE_DURATION, 1)
-		eased := ease_out_cubic(gp.camera_moving_t)
-		gp.camera_offset = {
-			gp.camera_start_offset.x * (1 - eased),
-			gp.camera_start_offset.y * (1 - eased),
+	if gameplay.camera_moving_t < 1 {
+		gameplay.camera_moving_t = min(gameplay.camera_moving_t + rl.GetFrameTime() / CAMERA_MOVE_DURATION, 1)
+		eased := ease_out_cubic(gameplay.camera_moving_t)
+		gameplay.camera_offset = {
+			gameplay.camera_start_offset.x * (1 - eased),
+			gameplay.camera_start_offset.y * (1 - eased),
 		}
 	}
 }
 
 set_player_pos :: proc(game_state: ^GameState, new_pos: Coord) {
-	gp := &game_state.gameplay
-	old_pos := gp.player_pos
-	gp.player_pos = new_pos
+	gameyplay := &game_state.gameplay
+	old_pos := gameplay.player_pos
+	gameplay.player_pos = new_pos
 
-	gp.camera_offset = {
-		gp.camera_offset.x + f32(old_pos.x - new_pos.x),
-		gp.camera_offset.y + f32(old_pos.y - new_pos.y),
+	gameplay.camera_offset = {
+		gameplay.camera_offset.x + f32(old_pos.x - new_pos.x),
+		gameplay.camera_offset.y + f32(old_pos.y - new_pos.y),
 	}
-	gp.camera_start_offset = gp.camera_offset
-	gp.camera_moving_t = 0
+	gameplay.camera_start_offset = gameplay.camera_offset
+	gameplay.camera_moving_t = 0
 }
