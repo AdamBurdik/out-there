@@ -211,10 +211,18 @@ draw_ui_overlay :: proc(game_state: ^GameState) {
 update_gameplay :: proc(game_state: ^GameState) {
 	gameplay := &game_state.gameplay
 
-	for r := rl.GetCharPressed(); r > 0; r = rl.GetCharPressed() {
-		// Force A-Z to lowercase
-		if r >= 'A' && r <= 'Z' {
-			r += 32
+	for k := rl.GetKeyPressed(); k != .KEY_NULL; k = rl.GetKeyPressed() {
+		r: rune
+
+		#partial switch k {
+		case .A ..= .Z:
+			r = rune(int(k) + 32)
+		case .ZERO ..= .NINE:
+			r = rune(k)
+		case .SPACE:
+			r = ' '
+		case:
+			continue
 		}
 
 		if !strings.contains_rune(ALLOWED_CHARS, r) {
@@ -241,7 +249,7 @@ update_gameplay :: proc(game_state: ^GameState) {
 		check_actions(game_state)
 		check_collectables(game_state)
 	}
-
+	
 	if rl.IsKeyPressed(.BACKSPACE) && len(gameplay.trail) > 0 {
 		trail_coord := pop(&gameplay.trail)
 		trail_cell := gameplay.trail_map[trail_coord]
