@@ -2,12 +2,14 @@ package game
 
 import "core:log"
 import "core:strings"
+import rl "vendor:raylib"
 
 ActionType :: enum {
 	CHANGE_DIRECTION_UP,
 	CHANGE_DIRECTION_DOWN,
 	CHANGE_DIRECTION_LEFT,
 	CHANGE_DIRECTION_RIGHT,
+	ENTER_STRUCTURE,
 }
 
 ActionDefinition :: struct {
@@ -19,6 +21,7 @@ ACTION_DEFINITIONS :: [ActionType]ActionDefinition {
 	.CHANGE_DIRECTION_DOWN = {sequence = "down"},
 	.CHANGE_DIRECTION_LEFT = {sequence = "left"},
 	.CHANGE_DIRECTION_RIGHT = {sequence = "right"},
+	.ENTER_STRUCTURE = {sequence = "enter"},
 }
 
 try_change_direction :: proc(game_state: ^GameState, new_dir: CardinalDirection) -> bool {
@@ -41,6 +44,14 @@ execute_action :: proc(game_state: ^GameState, action: ActionType) {
 		if try_change_direction(game_state, .LEFT) do highlight_last_n_from_trail(game_state, 4)
 	case .CHANGE_DIRECTION_RIGHT:
 		if try_change_direction(game_state, .RIGHT) do highlight_last_n_from_trail(game_state, 5)
+	case .ENTER_STRUCTURE:
+		found, structure := get_highlighted_structure(game_state)
+		if !found do return
+
+		// TODO: Enter structure UI
+
+		log.debugf("Entering structure: %v", structure.type)
+		highlight_last_n_from_trail(game_state, 5, rl.ORANGE)
 	}
 }
 

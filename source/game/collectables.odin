@@ -54,7 +54,7 @@ check_collectables :: proc(game_state: ^GameState) {
 			delete_key(&game_state.gameplay.collectables_lookup, current_pos)
 
 			if trail_cell, exist := &game_state.gameplay.trail_map[current_pos]; exist {
-				trail_cell.color = collectable.color
+				trail_cell.foreground = collectable.color
 				trail_cell.is_highlighted = true
 			}
 

@@ -53,6 +53,8 @@ init :: proc() {
 	spawn_collectable(&game_state, {28, 5}, .SCRAP, 0, utf8.string_to_runes("scrap"))
 	spawn_collectable(&game_state, {-30, 40}, .WIRE, 1, utf8.string_to_runes("wire"))
 	spawn_collectable(&game_state, {100, 50}, .CAN, 2, utf8.string_to_runes("can"))
+
+	place_structure(&game_state, {-30, 0}, .DEPOT)
 }
 
 update :: proc() {

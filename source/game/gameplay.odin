@@ -8,7 +8,15 @@ FONT_SIZE :: 24
 CAMERA_MOVE_DURATION :: 0.3
 ALLOWED_CHARS :: "abcdefghijklmnopqrstuvwxyz_-?!.,@#()[]"
 
+GameplayMode :: enum {
+	EXPLORATION,
+	DEPOT,
+}
+
 GameplayState :: struct {
+	mode:                GameplayMode,
+
+	// Player stuff
 	player_pos:          Coord,
 	camera_offset:       rl.Vector2,
 	camera_start_offset: rl.Vector2,
@@ -26,13 +34,28 @@ GameplayState :: struct {
 	// Inventory
 	inventory:           [dynamic]ItemType,
 	inventory_capacity:  int,
+
+	// Fixed cells
+	fixed_cells:         map[Coord]FixedCell,
+
+	// Structures
+	structures:          [dynamic]Structure,
+}
+
+FixedCell :: struct {
+	char:       rune,
+	coord:      Coord,
+	foreground: rl.Color,
+	background: rl.Color,
+	blocks:     bool,
 }
 
 TrailCell :: struct {
 	char:           rune,
 	coord:          Coord,
 	direction:      CardinalDirection,
-	color:          rl.Color,
+	foreground:     rl.Color,
+	background:     rl.Color,
 	is_highlighted: bool,
 }
 
@@ -53,7 +76,7 @@ get_n_from_trail :: proc(game_state: ^GameState, amount: int) -> (string, int) {
 	return strings.to_string(builder), amount
 }
 
-highlight_last_n_from_trail :: proc(game_state: ^GameState, amount: int) {
+highlight_last_n_from_trail :: proc(game_state: ^GameState, amount: int, color := rl.WHITE) {
 	trail := &game_state.gameplay.trail
 
 	for i := 0; i < amount; i += 1 {
@@ -65,6 +88,7 @@ highlight_last_n_from_trail :: proc(game_state: ^GameState, amount: int) {
 		trail_coord := trail[len(trail) - 1 - i]
 		trail_cell := &game_state.gameplay.trail_map[trail_coord]
 		trail_cell.is_highlighted = true
+		trail_cell.foreground = color
 	}
 }
 
@@ -124,6 +148,17 @@ draw_gameplay :: proc(game_state: ^GameState) {
 		}
 	}
 
+	for coord, fixed_cell in game_state.gameplay.fixed_cells {
+		render_world_glyph(
+			game_state,
+			fixed_cell.coord.x,
+			fixed_cell.coord.y,
+			fixed_cell.char,
+			fixed_cell.foreground,
+			fixed_cell.background,
+		)
+	}
+
 	// Draw trail relative to the eased camera position
 	for trail_coord in game_state.gameplay.trail {
 		if trail_coord == game_state.gameplay.player_pos {
@@ -135,12 +170,12 @@ draw_gameplay :: proc(game_state: ^GameState) {
 			continue
 		}
 
-		text_color := trail_cell.color
+		text_color := trail_cell.foreground
 		background_color := rl.BLACK
 
 		if trail_cell.is_highlighted {
 			text_color = rl.BLACK
-			background_color = trail_cell.color
+			background_color = trail_cell.foreground
 		}
 
 		collectable_cell, exist := game_state.gameplay.collectables_lookup[trail_coord]
@@ -230,6 +265,14 @@ update_gameplay :: proc(game_state: ^GameState) {
 		}
 
 		current_pos := gameplay.player_pos
+		dir := get_direction_vector(gameplay.player_direction)
+		new_pos := Coord{current_pos.x + int(dir.x), current_pos.y + int(dir.y)}
+
+		if fixed_cell, exist := gameplay.fixed_cells[new_pos]; exist {
+			if fixed_cell.blocks {
+				continue
+			}
+		}
 
 		append(&gameplay.trail, current_pos)
 		gameplay.trail_map[current_pos] = TrailCell {
@@ -237,19 +280,20 @@ update_gameplay :: proc(game_state: ^GameState) {
 			current_pos,
 			gameplay.player_direction,
 			rl.WHITE,
+			rl.BLACK,
 			false,
 		}
 
-		dir := get_direction_vector(gameplay.player_direction)
-		new_pos := Coord{current_pos.x + int(dir.x), current_pos.y + int(dir.y)}
+
 		set_player_pos(game_state, new_pos)
 
 		rl.PlaySound(click_sound_effect)
 
 		check_actions(game_state)
 		check_collectables(game_state)
+		check_structures(game_state)
 	}
-	
+
 	if rl.IsKeyPressed(.BACKSPACE) && len(gameplay.trail) > 0 {
 		trail_coord := pop(&gameplay.trail)
 		trail_cell := gameplay.trail_map[trail_coord]
@@ -257,6 +301,8 @@ update_gameplay :: proc(game_state: ^GameState) {
 		gameplay.player_direction = trail_cell.direction
 		delete_key(&gameplay.trail_map, trail_coord)
 		rl.PlaySound(click_sound_effect)
+
+		check_structures(game_state)
 	}
 
 	// Ease camera_offset smoothly back to {0, 0}

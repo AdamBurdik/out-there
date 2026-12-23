@@ -172,3 +172,9 @@ shuffle_slice :: proc(arr: [dynamic]$T) {
 		arr[i], arr[j] = arr[j], arr[i]
 	}
 }
+
+distance_squared :: proc(a, b: Coord) -> int {
+	dx := a.x - b.x
+	dy := a.y - b.y
+	return dx * dx + dy * dy
+}
