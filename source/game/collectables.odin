@@ -8,6 +8,7 @@ Collectable :: struct {
 	color:        rl.Color,
 	sequence:     []rune,
 	is_collected: bool,
+	item:         ItemType,
 }
 
 CollectableCell :: struct {
@@ -27,7 +28,7 @@ check_collectable :: proc(game_state: ^GameState, collectable: ^Collectable) -> 
 		}
 	}
 
-	// TODO: Give reward
+	give_item(game_state, collectable.item)
 
 	collectable.is_collected = true
 	return true

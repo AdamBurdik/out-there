@@ -42,11 +42,12 @@ init :: proc() {
 	load_assets()
 
 	// Measure once after loading the font
-	cell_size := rl.MeasureTextEx(iosevka_font, "M", FONT_SIZE, 0)
+	cell_size := rl.MeasureTextEx(get_font(&game_state), "M", FONT_SIZE, 0)
 	game_state.cell_w = cell_size.x
 	game_state.gameplay = {
-		player_direction = .RIGHT,
-		player_pos       = {20, 20},
+		player_direction   = .RIGHT,
+		player_pos         = {20, 20},
+		inventory_capacity = 3,
 	}
 
 	game_state.gameplay.collectables_map[0] = {
@@ -54,6 +55,7 @@ init :: proc() {
 		coord    = {28, 5},
 		sequence = utf8.string_to_runes("scrap"),
 		color    = rl.GREEN,
+		item     = .SCRAP,
 	}
 	game_state.gameplay.collectables_lookup[{28, 5}] = {0, 0}
 	game_state.gameplay.collectables_lookup[{29, 5}] = {0, 1}

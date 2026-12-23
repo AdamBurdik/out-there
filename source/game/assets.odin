@@ -8,13 +8,13 @@ ASSET_MAP: map[string][]byte
 ASSETS_SOUND_EFFECTS: []runtime.Load_Directory_File = #load_directory("../../assets/sound_effects")
 
 iosevka_font: rl.Font
+jetbrains_mono_font: rl.Font
 
 click_sound_effect: rl.Sound
 
 init_assets :: proc() {
 	add_assets("sound_effects", ASSETS_SOUND_EFFECTS)
 }
-
 
 add_assets :: proc(folder: string, files: []runtime.Load_Directory_File) {
 	for file in files {
@@ -53,6 +53,11 @@ load_ascii_font :: proc(path: cstring, font_size: i32) -> rl.Font {
 		'∨',
 		'<',
 		'>',
+		'↑',
+		'↓',
+		'←',
+		'→',
+		'▲',
 	}
 	for r in extras {
 		append(&codepoints, r)
@@ -65,6 +70,7 @@ load_ascii_font :: proc(path: cstring, font_size: i32) -> rl.Font {
 
 load_assets :: proc() {
 	iosevka_font = load_ascii_font("./assets/fonts/IosevkaFixed-Regular.ttf", 24)
+	jetbrains_mono_font = load_ascii_font("./assets/fonts/JetBrainsMono-Regular.ttf", 24)
 	click_sound_effect = load_sound("sound_effects/click.wav")
 }
 
@@ -82,4 +88,9 @@ load_sound :: proc(name: string) -> rl.Sound {
 unload_assets :: proc() {
 	// rl.UnloadFont(iosevka_font)
 	rl.UnloadSound(click_sound_effect)
+}
+
+get_font :: proc(game_state: ^GameState) -> rl.Font {
+	// TODO: Do some settings or smth
+	return jetbrains_mono_font
 }

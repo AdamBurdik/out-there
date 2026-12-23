@@ -22,6 +22,10 @@ GameplayState :: struct {
 	// Collectables
 	collectables_lookup: map[Coord]CollectableCell,
 	collectables_map:    map[int]Collectable,
+
+	// Inventory
+	inventory:           [dynamic]ItemType,
+	inventory_capacity:  int,
 }
 
 TrailCell :: struct {
@@ -79,7 +83,7 @@ get_player_icon :: proc(game_state: ^GameState) -> rune {
 }
 
 draw_gameplay :: proc(game_state: ^GameState) {
-	cell_size := rl.MeasureTextEx(iosevka_font, "M", FONT_SIZE, 0)
+	cell_size := rl.MeasureTextEx(get_font(game_state), "M", FONT_SIZE, 0)
 	cell_w := cell_size.x
 	cell_h := FONT_SIZE
 
@@ -170,6 +174,37 @@ draw_gameplay :: proc(game_state: ^GameState) {
 		get_player_icon(game_state),
 		rl.WHITE,
 	)
+
+	draw_ui_overlay(game_state)
+}
+
+draw_ui_overlay :: proc(game_state: ^GameState) {
+	gameplay := &game_state.gameplay
+
+	buf: [128]byte
+	b := strings.builder_from_bytes(buf[:])
+	strings.write_string(&b, "BAG:")
+
+	for i in 0 ..< gameplay.inventory_capacity {
+		strings.write_string(&b, " [")
+		if i < len(gameplay.inventory) {
+			strings.write_string(&b, get_item_display_name(gameplay.inventory[i]))
+		}
+		strings.write_byte(&b, ']')
+	}
+
+	label := strings.to_string(b)
+	origin: Coord = {2, game_state.rows - 4}
+	border_width := max(31, len(label) + 4)
+
+	render_border(game_state, origin, border_width, 2)
+	render_glyph_string(
+		game_state,
+		{origin.x + 2, origin.y + 1},
+		"DEPOT: 15↑           15$",
+		rl.WHITE,
+	)
+	render_glyph_string(game_state, {origin.x + 2, origin.y + 2}, label, rl.WHITE)
 }
 
 update_gameplay :: proc(game_state: ^GameState) {
@@ -188,7 +223,13 @@ update_gameplay :: proc(game_state: ^GameState) {
 		current_pos := gameplay.player_pos
 
 		append(&gameplay.trail, current_pos)
-		gameplay.trail_map[current_pos] = TrailCell{r, current_pos, gameplay.player_direction, rl.WHITE, false}
+		gameplay.trail_map[current_pos] = TrailCell {
+			r,
+			current_pos,
+			gameplay.player_direction,
+			rl.WHITE,
+			false,
+		}
 
 		dir := get_direction_vector(gameplay.player_direction)
 		new_pos := Coord{current_pos.x + int(dir.x), current_pos.y + int(dir.y)}
@@ -211,7 +252,10 @@ update_gameplay :: proc(game_state: ^GameState) {
 
 	// Ease camera_offset smoothly back to {0, 0}
 	if gameplay.camera_moving_t < 1 {
-		gameplay.camera_moving_t = min(gameplay.camera_moving_t + rl.GetFrameTime() / CAMERA_MOVE_DURATION, 1)
+		gameplay.camera_moving_t = min(
+			gameplay.camera_moving_t + rl.GetFrameTime() / CAMERA_MOVE_DURATION,
+			1,
+		)
 		eased := ease_out_cubic(gameplay.camera_moving_t)
 		gameplay.camera_offset = {
 			gameplay.camera_start_offset.x * (1 - eased),
