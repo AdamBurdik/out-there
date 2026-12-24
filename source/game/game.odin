@@ -20,6 +20,7 @@ game_state: GameState
 GameState :: struct {
 	scene:    Scene,
 	gameplay: GameplayState,
+	depot:    DepotState,
 	rows:     int,
 	columns:  int,
 	cell_w:   f32,
@@ -56,6 +57,10 @@ init :: proc() {
 	spawn_collectable(&game_state, {100, 50}, .CAN, 2, utf8.string_to_runes("can"))
 
 	place_structure(&game_state, {-30, 0}, .DEPOT)
+
+	game_state.depot = {
+		input_buffer = strings.builder_make(context.allocator),
+	}
 }
 
 update :: proc() {
@@ -100,6 +105,9 @@ shutdown :: proc() {
 	rl.CloseAudioDevice()
 	rl.CloseWindow()
 	unload_assets()
+
+	strings.builder_destroy(&game_state.depot.input_buffer)
+	strings.builder_destroy(&game_state.depot.input_feedback)
 }
 
 should_run :: proc() -> bool {

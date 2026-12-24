@@ -1,6 +1,7 @@
 package game
 
 import "core:log"
+import "core:fmt"
 import "core:strings"
 import rl "vendor:raylib"
 
@@ -33,6 +34,9 @@ GameplayState :: struct {
 
 	// Structures
 	structures:          [dynamic]Structure,
+
+	// Money
+	money:               int,
 }
 
 FixedCell :: struct {
@@ -236,7 +240,7 @@ draw_ui_overlay :: proc(game_state: ^GameState) {
 	render_glyph_string(
 		game_state,
 		{origin.x + 2, origin.y + 1},
-		"DEPOT: 15↑           15$",
+		fmt.tprintf("DEPOT: 15↑          %4d$", game_state.gameplay.money),
 		rl.WHITE,
 	)
 	render_glyph_string(game_state, {origin.x + 2, origin.y + 2}, label, rl.WHITE)
