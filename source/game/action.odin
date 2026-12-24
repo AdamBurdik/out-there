@@ -63,6 +63,9 @@ execute_action :: proc(game_state: ^GameState, action: ActionType) {
 
 		log.debugf("Entering structure: %v", structure.type)
 		highlight_last_n_from_trail(game_state, 5, rl.ORANGE)
+		game_state.gameplay.camera_moving_t = 0
+		game_state.gameplay.camera_start_offset = {}
+		game_state.gameplay.camera_offset = {}
 	}
 }
 
