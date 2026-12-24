@@ -348,6 +348,10 @@ add_money :: proc(game_state: ^GameState, amount: int) -> int {
 	return game_state.gameplay.money
 }
 
+take_money :: proc(game_state: ^GameState, amount: int) {
+	game_state.gameplay.money += amount
+}
+
 get_inventory_capacity :: proc(game_state: ^GameState) -> int {
 	upgrade, exist := get_upgrade(game_state, .BAG)
 	if !exist {

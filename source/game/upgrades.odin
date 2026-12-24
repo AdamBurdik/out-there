@@ -23,8 +23,8 @@ get_upgrade_definition :: proc(upgrade: UpgradeType) -> UpgradeDefinition {
 	return UPGRADE_DEFINITIONS[upgrade]
 }
 
-get_upgrade :: proc(game_state: ^GameState, type: UpgradeType) -> (Upgrade, bool) {
-	upgrade, exist := game_state.gameplay.upgrades[type]
+get_upgrade :: proc(game_state: ^GameState, type: UpgradeType) -> (^Upgrade, bool) {
+	upgrade, exist := &game_state.gameplay.upgrades[type]
 	return upgrade, exist
 }
 

@@ -76,29 +76,25 @@ draw_depot_upgrades :: proc(game_state: ^GameState, coord: Coord) -> int {
 	depot_upgrades: bit_set[UpgradeType] = {.BAG}
 
 	for upgrade in depot_upgrades {
-		upgrade_definition := get_upgrade_definition(upgrade)
+		definition := get_upgrade_definition(upgrade)
 		upgrade, exist := get_upgrade(game_state, upgrade)
 		if !exist {
 			// TODO: idk
 		}
 		current_level := upgrade.level
-		is_max_level := current_level >= upgrade_definition.max_level
+		is_max_level := current_level >= definition.max_level
 
 		line: string
 		if !is_max_level {
 			line = fmt.tprintf(
-				"• %-9s %d -> %d",
-				upgrade_definition.display_name,
+				"• %-9s %d -> %d %38d$",
+				definition.display_name,
 				current_level,
 				current_level + 1,
+				definition.price,
 			)
 		} else {
-			line = fmt.tprintf(
-				"• %-9s MAX",
-				upgrade_definition.display_name,
-				current_level,
-				current_level + 1,
-			)
+			line = fmt.tprintf("• %-12s MAX", definition.display_name)
 		}
 
 		render_glyph_string(game_state, {coord.x, coord.y + 1}, line, rl.WHITE)
@@ -234,7 +230,42 @@ execute_command :: proc(game_state: ^GameState) {
 				)
 			}
 		}
+	case "buy":
+		clear_input_feedback(game_state)
+		if len(split) < 2 {
+			fmt.sbprintf(&game_state.depot.input_feedback, "Missing arguments")
+			break
+		}
 
+		arg := split[1]
+		switch arg {
+		case "bag":
+			upgrade, exist := get_upgrade(game_state, .BAG)
+			if !exist {
+				// TODO: idk
+			}
+			definition := get_upgrade_definition(.BAG)
+
+			if upgrade.level >= definition.max_level {
+				fmt.sbprintf(&game_state.depot.input_feedback, "Upgrade already at max level")
+				break
+			}
+
+			if game_state.gameplay.money < definition.price {
+				fmt.sbprintf(&game_state.depot.input_feedback, "Insufficient funds")
+				break
+			}
+
+			take_money(game_state, definition.price)
+
+			upgrade.level += 1
+			fmt.sbprintf(
+				&game_state.depot.input_feedback,
+				"Upgrade %s upgraded to level %d",
+				definition.display_name,
+				upgrade.level,
+			)
+		}
 	case:
 		clear_input_feedback(game_state)
 		fmt.sbprintf(&game_state.depot.input_feedback, "Unknown command: %s", command)
