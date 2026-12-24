@@ -87,14 +87,14 @@ draw_depot_upgrades :: proc(game_state: ^GameState, coord: Coord) -> int {
 		line: string
 		if !is_max_level {
 			line = fmt.tprintf(
-				"•%s       %d -> %d",
+				"• %-9s %d -> %d",
 				upgrade_definition.display_name,
 				current_level,
 				current_level + 1,
 			)
 		} else {
 			line = fmt.tprintf(
-				"• %s            MAX",
+				"• %-9s MAX",
 				upgrade_definition.display_name,
 				current_level,
 				current_level + 1,
