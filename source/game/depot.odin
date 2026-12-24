@@ -75,11 +75,12 @@ draw_depot_upgrades :: proc(game_state: ^GameState, coord: Coord) -> int {
 
 	depot_upgrades: bit_set[UpgradeType] = {.BAG}
 
-	for upgrade in depot_upgrades {
-		definition := get_upgrade_definition(upgrade)
-		upgrade, exist := get_upgrade(game_state, upgrade)
+	for upgrade_type in depot_upgrades {
+		definition := get_upgrade_definition(upgrade_type)
+		upgrade, exist := get_upgrade(game_state, upgrade_type)
 		if !exist {
-			// TODO: idk
+			give_upgrade(game_state, {upgrade_type, 1})
+			upgrade = &game_state.gameplay.upgrades[upgrade_type]
 		}
 		current_level := upgrade.level
 		is_max_level := current_level >= definition.max_level
@@ -242,7 +243,8 @@ execute_command :: proc(game_state: ^GameState) {
 		case "bag":
 			upgrade, exist := get_upgrade(game_state, .BAG)
 			if !exist {
-				// TODO: idk
+				give_upgrade(game_state, {.BAG, 1})
+				upgrade = &game_state.gameplay.upgrades[.BAG]
 			}
 			definition := get_upgrade_definition(.BAG)
 
