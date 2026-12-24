@@ -114,7 +114,9 @@ render_glyph_string :: proc(
 	background := rl.BLACK,
 	flipped: bool = false,
 ) {
-	for glyph, i in sequence {
-		render_glyph(game_state, origin.x + i, origin.y, glyph, foreground, background, flipped)
+	col := 0
+	for glyph in sequence {
+		render_glyph(game_state, origin.x + col, origin.y, glyph, foreground, background, flipped)
+		col += 1
 	}
 }
