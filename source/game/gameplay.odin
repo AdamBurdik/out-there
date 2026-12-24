@@ -1,7 +1,7 @@
 package game
 
-import "core:log"
 import "core:fmt"
+import "core:log"
 import "core:strings"
 import rl "vendor:raylib"
 
@@ -27,7 +27,6 @@ GameplayState :: struct {
 
 	// Inventory
 	inventory:           [dynamic]ItemType,
-	inventory_capacity:  int,
 
 	// Fixed cells
 	fixed_cells:         map[Coord]FixedCell,
@@ -37,6 +36,9 @@ GameplayState :: struct {
 
 	// Money
 	money:               int,
+
+	// Upgrades
+	upgrades:            map[UpgradeType]Upgrade,
 }
 
 FixedCell :: struct {
@@ -224,7 +226,7 @@ draw_ui_overlay :: proc(game_state: ^GameState) {
 	strings.write_string(&b, "BAG:")
 
 	// Draw the item names
-	for i in 0 ..< gameplay.inventory_capacity {
+	for i in 0 ..< get_inventory_capacity(game_state) {
 		strings.write_string(&b, " [")
 		if i < len(gameplay.inventory) {
 			strings.write_string(&b, get_item_display_name(gameplay.inventory[i]))
@@ -344,4 +346,12 @@ set_player_pos :: proc(game_state: ^GameState, new_pos: Coord) {
 add_money :: proc(game_state: ^GameState, amount: int) -> int {
 	game_state.gameplay.money += amount
 	return game_state.gameplay.money
+}
+
+get_inventory_capacity :: proc(game_state: ^GameState) -> int {
+	upgrade, exist := get_upgrade(game_state, .BAG)
+	if !exist {
+		return 0
+	}
+	return upgrade.level
 }

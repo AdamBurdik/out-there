@@ -33,7 +33,7 @@ draw_depot_inventory :: proc(game_state: ^GameState, coord: Coord) -> int {
 		fmt.tprintf(
 			"BAG (%d/%d)",
 			len(game_state.gameplay.inventory),
-			game_state.gameplay.inventory_capacity,
+			get_inventory_capacity(game_state),
 		),
 		rl.WHITE,
 	)
@@ -72,7 +72,37 @@ draw_depot_inventory :: proc(game_state: ^GameState, coord: Coord) -> int {
 
 draw_depot_upgrades :: proc(game_state: ^GameState, coord: Coord) -> int {
 	render_glyph_string(game_state, coord, "UPGRADES", rl.WHITE)
-	render_glyph_string(game_state, {coord.x, coord.y + 1}, "• bag       3 -> 4", rl.WHITE)
+
+	depot_upgrades: bit_set[UpgradeType] = {.BAG}
+
+	for upgrade in depot_upgrades {
+		upgrade_definition := get_upgrade_definition(upgrade)
+		upgrade, exist := get_upgrade(game_state, upgrade)
+		if !exist {
+			// TODO: idk
+		}
+		current_level := upgrade.level
+		is_max_level := current_level >= upgrade_definition.max_level
+
+		line: string
+		if !is_max_level {
+			line = fmt.tprintf(
+				"•%s       %d -> %d",
+				upgrade_definition.display_name,
+				current_level,
+				current_level + 1,
+			)
+		} else {
+			line = fmt.tprintf(
+				"• %s            MAX",
+				upgrade_definition.display_name,
+				current_level,
+				current_level + 1,
+			)
+		}
+
+		render_glyph_string(game_state, {coord.x, coord.y + 1}, line, rl.WHITE)
+	}
 
 	draw_separator(game_state, {coord.x, coord.y + 3})
 	return 2

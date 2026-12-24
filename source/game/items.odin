@@ -41,7 +41,7 @@ get_item_sell_price :: proc(item: ItemType) -> int {
 }
 
 give_item :: proc(game_state: ^GameState, item: ItemType) {
-	if len(game_state.gameplay.inventory) >= game_state.gameplay.inventory_capacity {
+	if len(game_state.gameplay.inventory) >= get_inventory_capacity(game_state) {
 		return
 	}
 

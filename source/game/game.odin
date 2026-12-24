@@ -47,10 +47,11 @@ init :: proc() {
 	cell_size := rl.MeasureTextEx(get_font(&game_state), "M", FONT_SIZE, 0)
 	game_state.cell_w = cell_size.x
 	game_state.gameplay = {
-		player_direction   = .RIGHT,
-		player_pos         = {20, 20},
-		inventory_capacity = 3,
+		player_direction = .RIGHT,
+		player_pos       = {20, 20},
 	}
+	// Give base bag upgrade, so everyone starts with 3 slots
+	give_upgrade(&game_state, {.BAG, 3})
 
 	spawn_collectable(&game_state, {28, 5}, .SCRAP, 0, utf8.string_to_runes("scrap"))
 	spawn_collectable(&game_state, {-30, 40}, .WIRE, 1, utf8.string_to_runes("wire"))
