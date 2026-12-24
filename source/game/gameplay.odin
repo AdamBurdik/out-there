@@ -139,7 +139,9 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 		if collectable.is_collected {
 			text_color = rl.BLACK}
 
-		for char, i in collectable.sequence {
+		definition := get_item_definition(collectable.item)
+
+		for char, i in definition.sequence {
 			screen_x := f32(center_x) + (f32(collectable.coord.x + i) - cam_x)
 			screen_y := f32(center_y) + (f32(collectable.coord.y) - cam_y)
 
@@ -186,10 +188,12 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 		collectable_cell, exist := game_state.gameplay.collectables_lookup[trail_coord]
 		if exist {
 			colectable := game_state.gameplay.collectables_map[collectable_cell.id]
+			definition := get_item_definition(colectable.item)
+
 			if colectable.is_collected {
 				text_color = rl.BLACK
 				background_color = colectable.color
-			} else if trail_cell.char == colectable.sequence[collectable_cell.sequence_index] {
+			} else if trail_cell.char == definition.sequence[collectable_cell.sequence_index] {
 				text_color = colectable.color
 				background_color = rl.BLACK
 			} else {

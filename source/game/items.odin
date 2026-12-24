@@ -1,4 +1,8 @@
+#+feature global-context
+
 package game
+
+import "core:unicode/utf8"
 
 ItemType :: enum {
 	NONE,
@@ -8,14 +12,27 @@ ItemType :: enum {
 }
 
 ItemDefinition :: struct {
-	price: int,
+	price:    int,
+	sequence: []rune,
 }
 
-ITEM_DEFINITIONS := [ItemType]ItemDefinition {
-	.NONE  = {0},
-	.SCRAP = {10},
-	.WIRE  = {12},
-	.CAN   = {15},
+ITEM_DEFINITIONS: [ItemType]ItemDefinition
+
+@(init)
+init_item_definitions :: proc() {
+	ITEM_DEFINITIONS = {
+		.NONE  = {0, {}},
+		.SCRAP = {10, utf8.string_to_runes("scrap")},
+		.WIRE  = {12, utf8.string_to_runes("wire")},
+		.CAN   = {15, utf8.string_to_runes("can")},
+	}
+}
+
+@(fini)
+fini_item_definitions :: proc() {
+	for def in ITEM_DEFINITIONS {
+		delete(def.sequence)
+	}
 }
 
 get_item_definition :: proc(item: ItemType) -> ItemDefinition {
@@ -40,10 +57,11 @@ get_item_sell_price :: proc(item: ItemType) -> int {
 	return get_item_definition(item).price
 }
 
-give_item :: proc(game_state: ^GameState, item: ItemType) {
+give_item :: proc(game_state: ^GameState, item: ItemType) -> bool {
 	if len(game_state.gameplay.inventory) >= get_inventory_capacity(game_state) {
-		return
+		return false
 	}
 
 	append(&game_state.gameplay.inventory, item)
+	return true
 }

@@ -5,6 +5,7 @@ package game
 import "core:c"
 import "core:fmt"
 import "core:log"
+import random "core:math/rand"
 import "core:strings"
 import "core:unicode/utf8"
 import rl "vendor:raylib"
@@ -53,9 +54,13 @@ init :: proc() {
 	// Give base bag upgrade, so everyone starts with 3 slots
 	give_upgrade(&game_state, {.BAG, 3})
 
-	spawn_collectable(&game_state, {28, 5}, .SCRAP, 0, utf8.string_to_runes("scrap"))
-	spawn_collectable(&game_state, {-30, 40}, .WIRE, 1, utf8.string_to_runes("wire"))
-	spawn_collectable(&game_state, {100, 50}, .CAN, 2, utf8.string_to_runes("can"))
+	for i := 0; i < 10; i += 1 {
+		item_type := random.choice_enum(ItemType)
+		offset_x := random.int_range(-100, 100)
+		offset_y := random.int_range(-100, 100)
+
+		spawn_collectable(&game_state, {offset_x, offset_y}, item_type, i)
+	}
 
 	place_structure(&game_state, {-30, 0}, .DEPOT)
 

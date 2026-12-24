@@ -6,7 +6,6 @@ Collectable :: struct {
 	id:           int,
 	coord:        Coord,
 	color:        rl.Color,
-	sequence:     []rune,
 	is_collected: bool,
 	item:         ItemType,
 }
@@ -18,8 +17,9 @@ CollectableCell :: struct {
 
 check_collectable :: proc(game_state: ^GameState, collectable: ^Collectable) -> bool {
 	trail_map := &game_state.gameplay.trail_map
+	definition := get_item_definition(collectable.item)
 
-	for char, i in collectable.sequence {
+	for char, i in definition.sequence {
 		current_pos := Coord{collectable.coord.x + i, collectable.coord.y}
 
 		trail_cell := trail_map[current_pos]
@@ -29,6 +29,9 @@ check_collectable :: proc(game_state: ^GameState, collectable: ^Collectable) -> 
 	}
 
 	give_item(game_state, collectable.item)
+	if !give_item(game_state, collectable.item) {
+		return false
+	}
 
 	collectable.is_collected = true
 	return true
@@ -49,7 +52,8 @@ check_collectables :: proc(game_state: ^GameState) {
 
 	for id in to_remove {
 		collectable := &game_state.gameplay.collectables_map[id]
-		for _, i in collectable.sequence {
+		definition := get_item_definition(collectable.item)
+		for _, i in definition.sequence {
 			current_pos := Coord{collectable.coord.x + i, collectable.coord.y}
 			delete_key(&game_state.gameplay.collectables_lookup, current_pos)
 
@@ -63,21 +67,16 @@ check_collectables :: proc(game_state: ^GameState) {
 	}
 }
 
-spawn_collectable :: proc(
-	game_state: ^GameState,
-	origin: Coord,
-	item: ItemType,
-	id: int,
-	sequence: []rune,
-) {
+spawn_collectable :: proc(game_state: ^GameState, origin: Coord, item: ItemType, id: int) {
+	definition := get_item_definition(item)
+
 	game_state.gameplay.collectables_map[id] = {
-		id       = id,
-		coord    = origin,
-		sequence = sequence,
-		color    = rl.GREEN,
-		item     = item,
+		id    = id,
+		coord = origin,
+		color = rl.GREEN,
+		item  = item,
 	}
-	for i := 0; i < len(sequence); i += 1 {
+	for i := 0; i < len(definition.sequence); i += 1 {
 		game_state.gameplay.collectables_lookup[{origin.x + i, origin.y}] = {id, i}
 	}
 }
