@@ -340,3 +340,8 @@ set_player_pos :: proc(game_state: ^GameState, new_pos: Coord) {
 	gameplay.camera_start_offset = gameplay.camera_offset
 	gameplay.camera_moving_t = 0
 }
+
+add_money :: proc(game_state: ^GameState, amount: int) -> int {
+	game_state.gameplay.money += amount
+	return game_state.gameplay.money
+}

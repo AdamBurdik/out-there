@@ -7,6 +7,21 @@ ItemType :: enum {
 	CAN,
 }
 
+ItemDefinition :: struct {
+	price: int,
+}
+
+ITEM_DEFINITIONS := [ItemType]ItemDefinition {
+	.NONE  = {0},
+	.SCRAP = {10},
+	.WIRE  = {12},
+	.CAN   = {15},
+}
+
+get_item_definition :: proc(item: ItemType) -> ItemDefinition {
+	return ITEM_DEFINITIONS[item]
+}
+
 get_item_display_name :: proc(item: ItemType) -> string {
 	switch item {
 	case .NONE:
@@ -22,17 +37,7 @@ get_item_display_name :: proc(item: ItemType) -> string {
 }
 
 get_item_sell_price :: proc(item: ItemType) -> int {
-	switch item {
-	case .NONE:
-		return 0
-	case .SCRAP:
-		return 10
-	case .WIRE:
-		return 15
-	case .CAN:
-		return 20
-	}
-	return 0
+	return get_item_definition(item).price
 }
 
 give_item :: proc(game_state: ^GameState, item: ItemType) {

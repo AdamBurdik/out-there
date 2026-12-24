@@ -1,6 +1,7 @@
 package game
 
 import "core:fmt"
+import "core:strconv"
 import "core:strings"
 import rl "vendor:raylib"
 
@@ -26,7 +27,16 @@ draw_depot_messages :: proc(game_state: ^GameState, coord: Coord) -> int {
 }
 
 draw_depot_inventory :: proc(game_state: ^GameState, coord: Coord) -> int {
-	render_glyph_string(game_state, coord, "BAG (2/3)", rl.WHITE)
+	render_glyph_string(
+		game_state,
+		coord,
+		fmt.tprintf(
+			"BAG (%d/%d)",
+			len(game_state.gameplay.inventory),
+			game_state.gameplay.inventory_capacity,
+		),
+		rl.WHITE,
+	)
 	render_glyph_string(
 		game_state,
 		{coord.x + DEPOT_UI_WIDTH - 6 - 5, coord.y},
@@ -38,7 +48,12 @@ draw_depot_inventory :: proc(game_state: ^GameState, coord: Coord) -> int {
 	for item_type, i in game_state.gameplay.inventory {
 		display_name := get_item_display_name(item_type)
 		render_glyph(game_state, coord.x, coord.y + 1 + i, '•', rl.WHITE)
-		render_glyph_string(game_state, {coord.x + 2, coord.y + 1 + i}, display_name, rl.WHITE)
+		render_glyph_string(
+			game_state,
+			{coord.x + 2, coord.y + 1 + i},
+			fmt.tprintf("%s", display_name),
+			rl.WHITE,
+		)
 
 		// Price
 		price := get_item_sell_price(item_type)
@@ -110,11 +125,43 @@ draw_depot_scene :: proc(game_state: ^GameState) {
 	offset += draw_depot_commands(game_state, {origin.x + 3, origin.y + offset})
 }
 
+clear_input_feedback :: proc(game_state: ^GameState) {
+	strings.builder_reset(&game_state.depot.input_feedback)
+}
+
+sell_item_at_index :: proc(game_state: ^GameState, i: int) -> (ItemType, int) {
+	item := game_state.gameplay.inventory[i]
+	if item == .NONE {
+		return item, 0
+	}
+
+	price := get_item_sell_price(item)
+	ordered_remove(&game_state.gameplay.inventory, i)
+	add_money(game_state, price)
+	return item, price
+}
+
+sell_all_items :: proc(game_state: ^GameState) -> (int, int) {
+	amount := 0
+	sum := 0
+
+	for item in game_state.gameplay.inventory {
+		if item == .NONE do continue
+
+		price := get_item_sell_price(item)
+		add_money(game_state, price)
+		amount += 1
+		sum += price
+	}
+	clear(&game_state.gameplay.inventory)
+	return amount, sum
+}
+
 execute_command :: proc(game_state: ^GameState) {
 	command := strings.to_string(game_state.depot.input_buffer)
 
 	split: []string = strings.split(command, " ", context.temp_allocator)
-	if len(split) < 0 {
+	if len(split) < 1 {
 		return
 	}
 
@@ -122,8 +169,44 @@ execute_command :: proc(game_state: ^GameState) {
 	switch root {
 	case "exit":
 		switch_scene(game_state, .GAMEPLAY)
+	case "sell":
+		if len(split) < 2 {
+			clear_input_feedback(game_state)
+			fmt.sbprintf(&game_state.depot.input_feedback, "Missing arguments")
+			break
+		}
+		clear_input_feedback(game_state)
+
+		arg := split[1]
+		if arg == "all" {
+			amount, sum := sell_all_items(game_state)
+			fmt.sbprintf(&game_state.depot.input_feedback, "Sold %d items for %d$", amount, sum)
+		} else {
+			index, ok := strconv.parse_int(arg, 10)
+			if !ok {
+				fmt.sbprintf(&game_state.depot.input_feedback, "Invalid index: %s", arg)
+				break
+			}
+			if index >= len(game_state.gameplay.inventory) {
+				fmt.sbprintf(&game_state.depot.input_feedback, "No item to sold at %d", index)
+				break
+			}
+
+			item_sold, price := sell_item_at_index(game_state, index)
+			if item_sold == .NONE {
+				fmt.sbprintf(&game_state.depot.input_feedback, "No item to sold at %d", index)
+			} else {
+				fmt.sbprintf(
+					&game_state.depot.input_feedback,
+					"Sold %v for %d$",
+					get_item_display_name(item_sold),
+					price,
+				)
+			}
+		}
+
 	case:
-		strings.builder_reset(&game_state.depot.input_feedback)
+		clear_input_feedback(game_state)
 		fmt.sbprintf(&game_state.depot.input_feedback, "Unknown command: %s", command)
 	}
 
