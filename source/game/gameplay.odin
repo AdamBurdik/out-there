@@ -254,7 +254,7 @@ draw_ui_overlay :: proc(game_state: ^GameState) {
 	)
 	render_glyph_string(game_state, {origin.x + 2, origin.y + 2}, label, rl.WHITE)
 
-	if current, ok := game_state.gameplay.dialog.current.?; ok {
+	if current, ok := game_state.gameplay.dialog.current_instance.?; ok {
 		draw_dialog(game_state)
 	}
 }
@@ -339,15 +339,11 @@ update_gameplay_scene :: proc(game_state: ^GameState) {
 			switch_scene(game_state, .DEPOT)
 		}
 		if rl.IsKeyPressed(.F3) {
-			add_dialog_to_queue(
-				game_state,
-				"???",
-				"Hello Alice, how are you today? true that",
-			)
+			add_dialog_to_queue(game_state, {{"???", "..."}, {"???", "are you alive?"}})
 		}
 	}
 
-	if current, ok := game_state.gameplay.dialog.current.?; ok {
+	if current, ok := game_state.gameplay.dialog.current_instance.?; ok {
 		update_dialog(game_state)
 	}
 }

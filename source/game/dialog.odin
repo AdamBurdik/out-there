@@ -16,22 +16,40 @@ Dialog :: struct {
 	is_animation_active: bool,
 	char_counter:        int,
 	char_counter_t:      f32,
-	current:             Maybe(DialogInstance),
+	current_instance:    Maybe(DialogInstance),
 	queue:               [dynamic]DialogInstance,
 }
 
 DialogInstance :: struct {
-	name:       string,
-	lines:      [dynamic]string,
-	char_count: int,
+	current_page_index: int,
+	pages:              []DialogPage,
+	box_width:          int,
+	box_height:         int,
 }
 
-create_dialog_instance :: proc(name: string, text: string) -> DialogInstance {
-	instance: DialogInstance = {
-		name  = strings.clone(name),
-		lines = make([dynamic]string),
+DialogPage :: struct {
+	name:            string,
+	lines:           []string,
+	character_count: int,
+}
+
+DialogPageDef :: struct {
+	name: string,
+	text: string,
+}
+
+create_dialog_page :: proc(page_definition: DialogPageDef) -> DialogPage {
+	text := page_definition.text
+	name := page_definition.name
+
+	lines := make([dynamic]string)
+	page: DialogPage = {
+		// Clone the name, cause it could be string literal
+		name = strings.clone(name),
 	}
 
+	// Split the text into mutliple lines at spaces so its not long as fuck
+	// Max line length is defined by MAX_CHARACTERS_PER_LINE
 	split := strings.split(text, " ", context.temp_allocator)
 
 	line_builder := strings.builder_make(context.temp_allocator)
@@ -42,7 +60,7 @@ create_dialog_instance :: proc(name: string, text: string) -> DialogInstance {
 		needed := word_len + (1 if line_width > 0 else 0)
 
 		if line_width > 0 && line_width + needed > MAX_CHARACTERS_PER_LINE {
-			append(&instance.lines, strings.clone(strings.to_string(line_builder)))
+			append(&lines, strings.clone(strings.to_string(line_builder)))
 			strings.builder_reset(&line_builder)
 			line_width = 0
 		}
@@ -55,28 +73,76 @@ create_dialog_instance :: proc(name: string, text: string) -> DialogInstance {
 		strings.write_string(&line_builder, word)
 		line_width += word_len
 
-		instance.char_count += word_len
+		page.character_count += word_len + 1
 	}
 
 	if line_width > 0 {
-		append(&instance.lines, strings.clone(strings.to_string(line_builder)))
+		append(&lines, strings.clone(strings.to_string(line_builder)))
+	}
+
+	// Create slice from the split lines
+	// It could have used same dynamic array, but I feel like its better design
+	// to use slice, cause the lines wont ever change again. Soo yeah...
+	page.lines = lines[:]
+
+	return page
+}
+
+create_dialog_instance :: proc(pages: []DialogPageDef) -> DialogInstance {
+	instance: DialogInstance = {
+		current_page_index = 0,
+		pages              = make([]DialogPage, len(pages)),
+	}
+
+	for page_definition, i in pages {
+		instance.pages[i] = create_dialog_page(page_definition)
+	}
+
+	// Iterate all pages and get length of their lines and names. And find the longest one.
+	max_line_width := 0
+	max_page_height := 0
+	for page in instance.pages {
+		if count := utf8.rune_count_in_string(page.name); count > max_line_width {
+			max_line_width = count
+		}
+
+		for line in page.lines {
+			if count := utf8.rune_count_in_string(line); count > max_line_width {
+				max_line_width = count
+			}
+		}
+
+		if len := len(page.lines); len > max_page_height {
+			max_page_height = len
+		}
+	}
+
+	instance.box_width = max_line_width
+	instance.box_height = max_page_height
+
+	// Make the box width odd, so its nicely aligned with player head
+	if instance.box_width % 2 == 0 {
+		instance.box_width += 1
 	}
 
 	return instance
 }
 
 delete_dialog_instance :: proc(dialog_instance: ^DialogInstance) {
-	for line in dialog_instance.lines {
-		delete(line)
+	for page in dialog_instance.pages {
+		for line in page.lines {
+			delete(line)
+		}
+		delete(page.lines)
+
+		delete(page.name)
 	}
-	delete(dialog_instance.lines)
-	delete(dialog_instance.name)
 }
 
 delete_dialog :: proc(dialog: ^Dialog) {
-	if current, ok := dialog.current.?; ok {
+	if current, ok := dialog.current_instance.?; ok {
 		delete_dialog_instance(&current)
-		dialog.current = nil
+		dialog.current_instance = nil
 	}
 	for &item in dialog.queue {
 		delete_dialog_instance(&item)
@@ -87,11 +153,11 @@ delete_dialog :: proc(dialog: ^Dialog) {
 show_dialog_instance :: proc(game_state: ^GameState, dialog_instance: DialogInstance) {
 	dialog := &game_state.gameplay.dialog
 
-	if current, ok := dialog.current.?; ok {
+	if current, ok := dialog.current_instance.?; ok {
 		delete_dialog_instance(&current)
 	}
 
-	dialog.current = dialog_instance
+	dialog.current_instance = dialog_instance
 	dialog.is_animation_active = true
 	dialog.char_counter = 0
 	dialog.char_counter_t = 0
@@ -99,9 +165,17 @@ show_dialog_instance :: proc(game_state: ^GameState, dialog_instance: DialogInst
 
 advance_dialog_queue :: proc(game_state: ^GameState) {
 	dialog := &game_state.gameplay.dialog
-	if current, ok := dialog.current.?; ok {
-		delete_dialog_instance(&current)
-		dialog.current = nil
+	if current_instance, ok := &dialog.current_instance.?; ok {
+		if current_instance.current_page_index + 1 < len(current_instance.pages) {
+			current_instance.current_page_index += 1
+			dialog.char_counter = 0
+			dialog.char_counter_t = 0
+			dialog.is_animation_active = true
+			return
+		}
+
+		delete_dialog_instance(current_instance)
+		dialog.current_instance = nil
 	}
 
 	if len(dialog.queue) > 0 {
@@ -109,12 +183,12 @@ advance_dialog_queue :: proc(game_state: ^GameState) {
 	}
 }
 
-add_dialog_to_queue :: proc(game_state: ^GameState, name: string, text: string) {
+add_dialog_to_queue :: proc(game_state: ^GameState, pages: []DialogPageDef) {
 	dialog := &game_state.gameplay.dialog
 
-	dialog_instance := create_dialog_instance(name, text)
+	dialog_instance := create_dialog_instance(pages)
 
-	if len(dialog.queue) < 1 {
+	if len(dialog.queue) < 1 && dialog.current_instance == nil {
 		// Skip queue and show it directly
 		show_dialog_instance(game_state, dialog_instance)
 	} else {
@@ -125,13 +199,15 @@ add_dialog_to_queue :: proc(game_state: ^GameState, name: string, text: string) 
 update_dialog :: proc(game_state: ^GameState) {
 	dialog := &game_state.gameplay.dialog
 
-	current, ok := dialog.current.?
+	current_instance, ok := dialog.current_instance.?
 	if !ok {
 		return
 	}
+	current_page := current_instance.pages[current_instance.current_page_index]
 
 	if dialog.is_animation_active {
-		if dialog.char_counter >= current.char_count {
+
+		if dialog.char_counter >= current_page.character_count {
 			dialog.is_animation_active = false
 		}
 
@@ -140,7 +216,7 @@ update_dialog :: proc(game_state: ^GameState) {
 			dialog.char_counter_t = 1
 
 			if dialog.char_counter % 2 == 0 {
-				progress := f32(dialog.char_counter) / f32(max(1, current.char_count))
+				progress := f32(dialog.char_counter) / f32(max(1, current_page.character_count))
 				wave := math.sin(f32(dialog.char_counter) * 0.35) * 0.05
 				pitch := (0.95 - progress * 0.15) + wave + random.float32_range(-0.02, 0.02)
 
@@ -156,7 +232,7 @@ update_dialog :: proc(game_state: ^GameState) {
 	if rl.IsKeyPressed(.SPACE) {
 		if dialog.is_animation_active {
 			dialog.is_animation_active = false
-			dialog.char_counter = current.char_count
+			dialog.char_counter = current_page.character_count
 		} else {
 			advance_dialog_queue(game_state)
 		}
@@ -166,26 +242,14 @@ update_dialog :: proc(game_state: ^GameState) {
 draw_dialog :: proc(game_state: ^GameState) {
 	dialog := &game_state.gameplay.dialog
 
-	current, ok := dialog.current.?
+	current_instance, ok := dialog.current_instance.?
 	if !ok {
 		return
 	}
+	current_page := current_instance.pages[current_instance.current_page_index]
 
-	max_line_width := utf8.rune_count_in_string(current.name) + 4
-	for line in current.lines {
-		count := utf8.rune_count_in_string(line)
-		if count > max_line_width {
-			max_line_width = count
-		}
-	}
-
-	box_width := max_line_width + 6
-
-	// Make the box width always odd, so player head is centered nicely
-	if box_width % 2 == 0 {
-		box_width += 1
-	}
-	box_height := 1 + len(current.lines)
+	box_width := current_instance.box_width + 4
+	box_height := current_instance.box_height + 1
 
 	center_x := game_state.columns / 2
 	center_y := int(f32(game_state.rows) / 1.3)
@@ -194,11 +258,11 @@ draw_dialog :: proc(game_state: ^GameState) {
 
 	render_border(game_state, origin, box_width, box_height)
 	render_glyph(game_state, origin.x + 2, origin.y + 1, '[', rl.WHITE)
-	render_glyph_string(game_state, {origin.x + 4, origin.y + 1}, current.name, rl.WHITE)
-	render_glyph(game_state, origin.x + 5 + len(current.name), origin.y + 1, ']', rl.WHITE)
+	render_glyph_string(game_state, {origin.x + 4, origin.y + 1}, current_page.name, rl.WHITE)
+	render_glyph(game_state, origin.x + 5 + len(current_page.name), origin.y + 1, ']', rl.WHITE)
 
 	char_count := 0
-	outer: for line, i in current.lines {
+	outer: for line, i in current_page.lines {
 		for glyph, col in line {
 			if char_count > dialog.char_counter {
 				break outer
