@@ -19,6 +19,7 @@ DISPLAY_HEIGHT :: 1080
 game_state: GameState
 
 GameState :: struct {
+	dt:       f32,
 	scene:    Scene,
 	gameplay: GameplayState,
 	depot:    DepotState,
@@ -70,6 +71,8 @@ init :: proc() {
 }
 
 update :: proc() {
+	game_state.dt = rl.GetFrameTime()
+
 	// Update grid dimensions based on actual screen size
 	game_state.columns = int(f32(rl.GetScreenWidth()) / game_state.cell_w)
 	game_state.rows = int(rl.GetScreenHeight() / FONT_SIZE)
@@ -114,6 +117,7 @@ shutdown :: proc() {
 
 	strings.builder_destroy(&game_state.depot.input_buffer)
 	strings.builder_destroy(&game_state.depot.input_feedback)
+	delete_dialog(&game_state.gameplay.dialog)
 }
 
 should_run :: proc() -> bool {

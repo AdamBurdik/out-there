@@ -39,6 +39,9 @@ GameplayState :: struct {
 
 	// Upgrades
 	upgrades:            map[UpgradeType]Upgrade,
+
+	// Dialog
+	dialog:              Dialog,
 }
 
 FixedCell :: struct {
@@ -250,6 +253,10 @@ draw_ui_overlay :: proc(game_state: ^GameState) {
 		rl.WHITE,
 	)
 	render_glyph_string(game_state, {origin.x + 2, origin.y + 2}, label, rl.WHITE)
+
+	if current, ok := game_state.gameplay.dialog.current.?; ok {
+		draw_dialog(game_state)
+	}
 }
 
 update_gameplay_scene :: proc(game_state: ^GameState) {
@@ -331,6 +338,17 @@ update_gameplay_scene :: proc(game_state: ^GameState) {
 		if rl.IsKeyPressed(.F2) {
 			switch_scene(game_state, .DEPOT)
 		}
+		if rl.IsKeyPressed(.F3) {
+			add_dialog_to_queue(
+				game_state,
+				"???",
+				"Hello Alice, how are you today? true that",
+			)
+		}
+	}
+
+	if current, ok := game_state.gameplay.dialog.current.?; ok {
+		update_dialog(game_state)
 	}
 }
 
@@ -362,4 +380,8 @@ get_inventory_capacity :: proc(game_state: ^GameState) -> int {
 		return 0
 	}
 	return upgrade.level
+}
+
+delete_gameplay_state :: proc(game_state: ^GameState) {
+
 }
