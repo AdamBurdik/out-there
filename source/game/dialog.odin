@@ -188,7 +188,7 @@ draw_dialog :: proc(game_state: ^GameState) {
 	box_height := 1 + len(current.lines)
 
 	center_x := game_state.columns / 2
-	center_y := int(f32(game_state.rows) / 1.67)
+	center_y := int(f32(game_state.rows) / 1.3)
 
 	origin := Coord{center_x - box_width / 2, center_y - box_height / 2}
 
