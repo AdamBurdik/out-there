@@ -17,6 +17,11 @@ Coord :: struct {
 	y: int,
 }
 
+Dimensions :: struct {
+	width:  int,
+	height: int,
+}
+
 get_direction_vector :: proc(direction: CardinalDirection) -> rl.Vector2 {
 	switch (direction) {
 	case CardinalDirection.UP:

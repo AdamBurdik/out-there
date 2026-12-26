@@ -12,6 +12,11 @@ import rl "vendor:raylib"
 MAX_CHARACTERS_PER_LINE :: 32
 CHARACTER_APPEAR_COOLDOWN :: 0.02
 
+DialogId :: enum {
+	NONE,
+	INTRO_DIALOG,
+}
+
 Dialog :: struct {
 	is_animation_active: bool,
 	char_counter:        int,
@@ -21,6 +26,7 @@ Dialog :: struct {
 }
 
 DialogInstance :: struct {
+	id:                 DialogId,
 	current_page_index: int,
 	pages:              []DialogPage,
 	box_width:          int,
@@ -88,8 +94,9 @@ create_dialog_page :: proc(page_definition: DialogPageDef) -> DialogPage {
 	return page
 }
 
-create_dialog_instance :: proc(pages: []DialogPageDef) -> DialogInstance {
+create_dialog_instance :: proc(id: DialogId, pages: []DialogPageDef) -> DialogInstance {
 	instance: DialogInstance = {
+		id                 = id,
 		current_page_index = 0,
 		pages              = make([]DialogPage, len(pages)),
 	}
@@ -174,8 +181,7 @@ advance_dialog_queue :: proc(game_state: ^GameState) {
 			return
 		}
 
-		delete_dialog_instance(current_instance)
-		dialog.current_instance = nil
+		hide_dialog(game_state, current_instance)
 	}
 
 	if len(dialog.queue) > 0 {
@@ -183,16 +189,29 @@ advance_dialog_queue :: proc(game_state: ^GameState) {
 	}
 }
 
-add_dialog_to_queue :: proc(game_state: ^GameState, pages: []DialogPageDef) {
+add_dialog_to_queue :: proc(game_state: ^GameState, id: DialogId, pages: []DialogPageDef) {
 	dialog := &game_state.gameplay.dialog
 
-	dialog_instance := create_dialog_instance(pages)
+	dialog_instance := create_dialog_instance(id, pages)
 
 	if len(dialog.queue) < 1 && dialog.current_instance == nil {
 		// Skip queue and show it directly
 		show_dialog_instance(game_state, dialog_instance)
 	} else {
 		append(&dialog.queue, dialog_instance)
+	}
+}
+
+hide_dialog :: proc(game_state: ^GameState, dialog_instance: ^DialogInstance) {
+	dialog := &game_state.gameplay.dialog
+	id := dialog_instance.id
+	delete_dialog_instance(dialog_instance)
+	dialog.current_instance = nil
+
+	switch id {
+	case .NONE:
+	case .INTRO_DIALOG:
+		give_task(game_state, .INTO_GET_TO_DEPOT)
 	}
 }
 

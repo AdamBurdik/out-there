@@ -42,6 +42,10 @@ GameplayState :: struct {
 
 	// Dialog
 	dialog:              Dialog,
+
+	// Tasks
+	active_tasks:        bit_set[Task],
+	completed_tasks:     bit_set[Task],
 }
 
 FixedCell :: struct {
@@ -225,40 +229,6 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 	draw_ui_overlay(game_state)
 }
 
-draw_ui_overlay :: proc(game_state: ^GameState) {
-	gameplay := &game_state.gameplay
-
-	buf: [128]byte
-	b := strings.builder_from_bytes(buf[:])
-	strings.write_string(&b, "BAG:")
-
-	// Draw the item names
-	for i in 0 ..< get_inventory_capacity(game_state) {
-		strings.write_string(&b, " [")
-		if i < len(gameplay.inventory) {
-			strings.write_string(&b, get_item_display_name(gameplay.inventory[i]))
-		}
-		strings.write_byte(&b, ']')
-	}
-
-	label := strings.to_string(b)
-	origin: Coord = {2, game_state.rows - 4}
-	border_width := max(31, len(label) + 4)
-
-	render_border(game_state, origin, border_width, 2)
-	render_glyph_string(
-		game_state,
-		{origin.x + 2, origin.y + 1},
-		fmt.tprintf("DEPOT: 15↑          %4d$", game_state.gameplay.money),
-		rl.WHITE,
-	)
-	render_glyph_string(game_state, {origin.x + 2, origin.y + 2}, label, rl.WHITE)
-
-	if current, ok := game_state.gameplay.dialog.current_instance.?; ok {
-		draw_dialog(game_state)
-	}
-}
-
 update_gameplay_scene :: proc(game_state: ^GameState) {
 	gameplay := &game_state.gameplay
 
@@ -339,7 +309,7 @@ update_gameplay_scene :: proc(game_state: ^GameState) {
 			switch_scene(game_state, .DEPOT)
 		}
 		if rl.IsKeyPressed(.F3) {
-			add_dialog_to_queue(game_state, {{"???", "..."}, {"???", "are you alive?"}})
+			add_dialog_to_queue(game_state, .INTRO_DIALOG, {{"???", "..."}, {"???", "are you alive?"}})
 		}
 	}
 
