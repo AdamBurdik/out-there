@@ -46,6 +46,9 @@ GameplayState :: struct {
 	// Tasks
 	active_tasks:        bit_set[Task],
 	completed_tasks:     bit_set[Task],
+
+	// Tips
+	current_tip:         Maybe(Tip),
 }
 
 FixedCell :: struct {
@@ -309,7 +312,14 @@ update_gameplay_scene :: proc(game_state: ^GameState) {
 			switch_scene(game_state, .DEPOT)
 		}
 		if rl.IsKeyPressed(.F3) {
-			add_dialog_to_queue(game_state, .INTRO_DIALOG, {{"???", "..."}, {"???", "are you alive?"}})
+			add_dialog_to_queue(
+				game_state,
+				.INTRO_DIALOG,
+				{{"???", "..."}, {"???", "are you alive?"}},
+			)
+		}
+		if rl.IsKeyPressed(.F4) {
+			show_tip(game_state, .ANY_KEY_TO_MOVE)
 		}
 	}
 

@@ -102,9 +102,11 @@ draw_dashboard :: proc(game_state: ^GameState) {
 	render_border(game_state, origin, border_width, border_height)
 	draw_dashboard_contents(game_state, {origin.x + 2, origin.y + 1}, true)
 }
+
 draw_ui_overlay :: proc(game_state: ^GameState) {
 	draw_dashboard(game_state)
 	if current, ok := game_state.gameplay.dialog.current_instance.?; ok {
 		draw_dialog(game_state)
 	}
+	draw_tips(game_state)
 }

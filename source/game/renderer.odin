@@ -1,5 +1,6 @@
 package game
 
+import "core:unicode/utf8"
 import rl "vendor:raylib"
 
 // Renders glyph to world space. This means it's position is influenced by camera.
@@ -67,6 +68,7 @@ render_border :: proc(
 	height: int,
 	foreground := rl.WHITE,
 	background := rl.BLACK,
+	title: Maybe(string) = nil,
 ) {
 	if height < 1 {
 		return
@@ -84,7 +86,22 @@ render_border :: proc(
 
 	// Top
 	render_glyph(game_state, origin.x, origin.y, '┌', foreground)
-	render_glyph(game_state, origin.x + 1, origin.y, '─', foreground, repeat = width - 2)
+	if title_string, ok := title.?; ok {
+		// Top with title
+		title_len := utf8.rune_count_in_string(title_string)
+		render_glyph(game_state, origin.x + 1, origin.y, '─', foreground, repeat = width / 2 - title_len)
+		render_glyph(game_state, origin.x + 3 + width / 2, origin.y, '─', foreground, repeat = width / 2 - title_len)
+		render_glyph_string(
+			game_state,
+			{origin.x + (width - title_len) / 2, origin.y},
+			title_string,
+			foreground,
+			background,
+		)
+	} else {
+		// Top without title
+		render_glyph(game_state, origin.x + 1, origin.y, '─', foreground, repeat = width - 2)
+	}
 	render_glyph(game_state, origin.x + width - 1, origin.y, '┐', foreground)
 
 	// Sides
