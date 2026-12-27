@@ -1,6 +1,7 @@
 package game
 
 import "core:fmt"
+import random "core:math/rand"
 import "core:strconv"
 import "core:strings"
 import "core:unicode/utf8"
@@ -11,13 +12,58 @@ DEPOT_UI_HEIGHT :: 21
 DEPOT_MAX_DIALOG_WIDTH :: DEPOT_UI_WIDTH - 6
 
 DepotState :: struct {
-	dialog: Dialog,
+	dialog:     Dialog,
+	last_event: DepotLineEvent,
+	last_index: int,
+}
+
+DepotLineEvent :: enum {
+	ENTER,
+	SELL,
+	SELL_ALL,
+	BUY,
+	CANT_AFFORD,
+	DELIVERY_ACCEPT,
+	DELIVERY_ACTIVE,
+	BAG_FULL,
+}
+
+DEPOT_LINES := [DepotLineEvent][]string {
+	.ENTER           = {
+		"still breathing. good.",
+		"air is kinda thick today.",
+		"show me what you found.",
+	},
+	.SELL            = {},
+	.SELL_ALL        = {},
+	.BUY             = {},
+	.CANT_AFFORD     = {},
+	.DELIVERY_ACCEPT = {},
+	.DELIVERY_ACTIVE = {},
+	.BAG_FULL        = {},
 }
 
 load_depot_scene :: proc(game_state: ^GameState) {
 	if !has_seen_dialog(&game_state.depot.dialog, .FIRST_DEPOT_VISIT) {
 		add_dialog_to_queue(&game_state.depot.dialog, .FIRST_DEPOT_VISIT, DEPOT_MAX_DIALOG_WIDTH)
+	} else {
+		depot_say(game_state, .ENTER)
 	}
+}
+
+depot_say :: proc(game_state: ^GameState, event: DepotLineEvent) {
+	depot := &game_state.depot
+
+	pool := DEPOT_LINES[event]
+
+	idx := random.int_max(len(pool))
+	if len(pool) > 1 && event == depot.last_event && idx == depot.last_index {
+		idx = (idx + 1) % len(pool)
+	}
+	depot.last_event = event
+	depot.last_index = idx
+
+	add_dialog_to_queue_raw(&depot.dialog, .DEPOT_GENERIC, {{"???", pool[idx]}})
 }
 
 draw_depot_dialog :: proc(game_state: ^GameState, origin: Coord) {

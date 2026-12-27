@@ -16,6 +16,8 @@ DialogId :: enum {
 	NONE,
 	INTRO_DIALOG,
 	FIRST_DEPOT_VISIT,
+
+	DEPOT_GENERIC,
 }
 
 Dialog :: struct {
@@ -46,10 +48,10 @@ DialogPageDef :: struct {
 	text: string,
 }
 
-DIALOG_DEFINITIONS := [DialogId][]DialogPageDef {
+DIALOG_DEFINITIONS := #partial [DialogId][]DialogPageDef {
 	.NONE              = {},
 	.INTRO_DIALOG      = {{"???", "..."}, {"???", "are you alive?"}},
-	.FIRST_DEPOT_VISIT = {{"???", "woah, I cant believe it... you are actually alive"}},
+	.FIRST_DEPOT_VISIT = {{"???", "woah, I cant believe it... you are actually alive."}},
 }
 
 has_seen_dialog :: proc(dialog: ^Dialog, id: DialogId) -> bool {
@@ -253,6 +255,7 @@ hide_dialog :: proc(game_state: ^GameState, dialog: ^Dialog, dialog_instance: ^D
 		give_task(game_state, .INTO_GET_TO_DEPOT)
 		show_tip(game_state, .ANY_KEY_TO_MOVE)
 	case .FIRST_DEPOT_VISIT:
+	case .DEPOT_GENERIC:
 	}
 }
 
