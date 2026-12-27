@@ -86,21 +86,34 @@ render_border :: proc(
 
 	// Top
 	render_glyph(game_state, origin.x, origin.y, '┌', foreground)
-	if title_string, ok := title.?; ok {
-		// Top with title
+	render_glyph(game_state, origin.x + 1, origin.y, '─', foreground, repeat = width - 2)
+	render_glyph(game_state, origin.x + width - 1, origin.y, '┐', foreground)
+
+	if title_string, ok := title.?; ok && len(title_string) > 0 {
 		title_len := utf8.rune_count_in_string(title_string)
-		render_glyph(game_state, origin.x + 1, origin.y, '─', foreground, repeat = width / 2 - title_len)
-		render_glyph(game_state, origin.x + 3 + width / 2, origin.y, '─', foreground, repeat = width / 2 - title_len)
-		render_glyph_string(
-			game_state,
-			{origin.x + (width - title_len) / 2, origin.y},
-			title_string,
-			foreground,
-			background,
-		)
-	} else {
-		// Top without title
-		render_glyph(game_state, origin.x + 1, origin.y, '─', foreground, repeat = width - 2)
+		inner_width := width - 2
+
+		if title_len <= inner_width {
+			start_x := origin.x + (width - title_len) / 2
+			if title_len + 2 <= inner_width {
+				render_glyph(game_state, start_x - 1, origin.y, ' ', foreground, background)
+				render_glyph(
+					game_state,
+					start_x + title_len,
+					origin.y,
+					' ',
+					foreground,
+					background,
+				)
+			}
+			render_glyph_string(
+				game_state,
+				{start_x, origin.y},
+				title_string,
+				foreground,
+				background,
+			)
+		}
 	}
 	render_glyph(game_state, origin.x + width - 1, origin.y, '┐', foreground)
 
