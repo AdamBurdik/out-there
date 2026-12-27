@@ -97,6 +97,11 @@ check_structures :: proc(game_state: ^GameState) {
 		if in_range && !structure.is_highlighted {
 			set_structure_highlight(game_state, structure, true)
 			structure.is_highlighted = true
+
+			if has_tip(game_state, .CHANGE_DIRECTION) {
+				show_tip(game_state, .ENTER_STRUCTURE)
+			}
+
 		} else if !in_range && structure.is_highlighted {
 			set_structure_highlight(game_state, structure, false)
 			structure.is_highlighted = false

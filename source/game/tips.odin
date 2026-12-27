@@ -6,6 +6,7 @@ import rl "vendor:raylib"
 Tip :: enum {
 	ANY_KEY_TO_MOVE,
 	CHANGE_DIRECTION,
+	ENTER_STRUCTURE,
 }
 
 TipDefinition :: struct {
@@ -15,10 +16,16 @@ TipDefinition :: struct {
 TIP_DEFINITIONS := [Tip]TipDefinition {
 	.ANY_KEY_TO_MOVE  = {{"Type any key to move"}},
 	.CHANGE_DIRECTION = {{"Type up/down/left/right", "to change direction"}},
+	.ENTER_STRUCTURE  = {{"Type enter near structure", "to enter it"}},
 }
 
 show_tip :: proc(game_state: ^GameState, tip: Tip) {
 	game_state.gameplay.current_tip = tip
+}
+
+has_tip :: proc(game_state: ^GameState, predicate: Tip) -> bool {
+	tip, ok := game_state.gameplay.current_tip.?
+	return ok && tip == predicate
 }
 
 get_longest_line_width :: proc(tip: Tip) -> int {
@@ -50,7 +57,7 @@ draw_tips :: proc(game_state: ^GameState) {
 
 	render_border(game_state, origin, border_width, border_height, title = "tips")
 
-	for line in tip_definition.lines {
-		render_glyph_string(game_state, {origin.x + 2, origin.y + 1}, line, rl.WHITE)
+	for line, i in tip_definition.lines {
+		render_glyph_string(game_state, {origin.x + 2, origin.y + 1 + i}, line, rl.WHITE)
 	}
 }

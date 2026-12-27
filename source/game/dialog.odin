@@ -212,6 +212,7 @@ hide_dialog :: proc(game_state: ^GameState, dialog_instance: ^DialogInstance) {
 	case .NONE:
 	case .INTRO_DIALOG:
 		give_task(game_state, .INTO_GET_TO_DEPOT)
+		show_tip(game_state, .ANY_KEY_TO_MOVE)
 	}
 }
 

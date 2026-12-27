@@ -49,6 +49,9 @@ GameplayState :: struct {
 
 	// Tips
 	current_tip:         Maybe(Tip),
+
+	// Stats
+	characters_typed:    int,
 }
 
 FixedCell :: struct {
@@ -253,34 +256,7 @@ update_gameplay_scene :: proc(game_state: ^GameState) {
 			continue
 		}
 
-		current_pos := gameplay.player_pos
-		dir := get_direction_vector(gameplay.player_direction)
-		new_pos := Coord{current_pos.x + int(dir.x), current_pos.y + int(dir.y)}
-
-		if fixed_cell, exist := gameplay.fixed_cells[new_pos]; exist {
-			if fixed_cell.blocks {
-				continue
-			}
-		}
-
-		append(&gameplay.trail, current_pos)
-		gameplay.trail_map[current_pos] = TrailCell {
-			r,
-			current_pos,
-			gameplay.player_direction,
-			rl.WHITE,
-			rl.BLACK,
-			false,
-		}
-
-
-		set_player_pos(game_state, new_pos)
-
-		rl.PlaySound(click_sound_effect)
-
-		check_actions(game_state)
-		check_collectables(game_state)
-		check_structures(game_state)
+		on_character_typed(game_state, r)
 	}
 
 	if rl.IsKeyPressed(.BACKSPACE) && len(gameplay.trail) > 0 {
