@@ -106,7 +106,7 @@ draw_dashboard :: proc(game_state: ^GameState) {
 draw_ui_overlay :: proc(game_state: ^GameState) {
 	draw_dashboard(game_state)
 	if current, ok := game_state.gameplay.dialog.current_instance.?; ok {
-		draw_dialog(game_state)
+		draw_dialog(game_state, &game_state.gameplay.dialog)
 	}
 	draw_tips(game_state)
 }

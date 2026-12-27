@@ -15,6 +15,7 @@ CHARACTER_APPEAR_COOLDOWN :: 0.02
 DialogId :: enum {
 	NONE,
 	INTRO_DIALOG,
+	FIRST_DEPOT_VISIT,
 }
 
 Dialog :: struct {
@@ -23,6 +24,7 @@ Dialog :: struct {
 	char_counter_t:      f32,
 	current_instance:    Maybe(DialogInstance),
 	queue:               [dynamic]DialogInstance,
+	seen_dialogs:        bit_set[DialogId],
 }
 
 DialogInstance :: struct {
@@ -44,7 +46,20 @@ DialogPageDef :: struct {
 	text: string,
 }
 
-create_dialog_page :: proc(page_definition: DialogPageDef) -> DialogPage {
+DIALOG_DEFINITIONS := [DialogId][]DialogPageDef {
+	.NONE              = {},
+	.INTRO_DIALOG      = {{"???", "..."}, {"???", "are you alive?"}},
+	.FIRST_DEPOT_VISIT = {{"???", "woah, I cant believe it... you are actually alive"}},
+}
+
+has_seen_dialog :: proc(dialog: ^Dialog, id: DialogId) -> bool {
+	return id in game_state.gameplay.dialog.seen_dialogs
+}
+
+create_dialog_page :: proc(
+	page_definition: DialogPageDef,
+	max_line_width := MAX_CHARACTERS_PER_LINE,
+) -> DialogPage {
 	text := page_definition.text
 	name := page_definition.name
 
@@ -55,7 +70,7 @@ create_dialog_page :: proc(page_definition: DialogPageDef) -> DialogPage {
 	}
 
 	// Split the text into mutliple lines at spaces so its not long as fuck
-	// Max line length is defined by MAX_CHARACTERS_PER_LINE
+	// Max line length is defined by max_line_width
 	split := strings.split(text, " ", context.temp_allocator)
 
 	line_builder := strings.builder_make(context.temp_allocator)
@@ -65,7 +80,7 @@ create_dialog_page :: proc(page_definition: DialogPageDef) -> DialogPage {
 		word_len := len(word)
 		needed := word_len + (1 if line_width > 0 else 0)
 
-		if line_width > 0 && line_width + needed > MAX_CHARACTERS_PER_LINE {
+		if line_width > 0 && line_width + needed > max_line_width {
 			append(&lines, strings.clone(strings.to_string(line_builder)))
 			strings.builder_reset(&line_builder)
 			line_width = 0
@@ -79,7 +94,7 @@ create_dialog_page :: proc(page_definition: DialogPageDef) -> DialogPage {
 		strings.write_string(&line_builder, word)
 		line_width += word_len
 
-		page.character_count += word_len + 1
+		page.character_count += word_len
 	}
 
 	if line_width > 0 {
@@ -94,7 +109,11 @@ create_dialog_page :: proc(page_definition: DialogPageDef) -> DialogPage {
 	return page
 }
 
-create_dialog_instance :: proc(id: DialogId, pages: []DialogPageDef) -> DialogInstance {
+create_dialog_instance :: proc(
+	id: DialogId,
+	pages: []DialogPageDef,
+	max_line_width := MAX_CHARACTERS_PER_LINE,
+) -> DialogInstance {
 	instance: DialogInstance = {
 		id                 = id,
 		current_page_index = 0,
@@ -102,7 +121,7 @@ create_dialog_instance :: proc(id: DialogId, pages: []DialogPageDef) -> DialogIn
 	}
 
 	for page_definition, i in pages {
-		instance.pages[i] = create_dialog_page(page_definition)
+		instance.pages[i] = create_dialog_page(page_definition, max_line_width)
 	}
 
 	// Iterate all pages and get length of their lines and names. And find the longest one.
@@ -157,9 +176,7 @@ delete_dialog :: proc(dialog: ^Dialog) {
 	delete(dialog.queue)
 }
 
-show_dialog_instance :: proc(game_state: ^GameState, dialog_instance: DialogInstance) {
-	dialog := &game_state.gameplay.dialog
-
+show_dialog_instance :: proc(dialog: ^Dialog, dialog_instance: DialogInstance) {
 	if current, ok := dialog.current_instance.?; ok {
 		delete_dialog_instance(&current)
 	}
@@ -168,10 +185,11 @@ show_dialog_instance :: proc(game_state: ^GameState, dialog_instance: DialogInst
 	dialog.is_animation_active = true
 	dialog.char_counter = 0
 	dialog.char_counter_t = 0
+
+	dialog.seen_dialogs += {dialog_instance.id}
 }
 
-advance_dialog_queue :: proc(game_state: ^GameState) {
-	dialog := &game_state.gameplay.dialog
+advance_dialog_queue :: proc(game_state: ^GameState, dialog: ^Dialog) {
 	if current_instance, ok := &dialog.current_instance.?; ok {
 		if current_instance.current_page_index + 1 < len(current_instance.pages) {
 			current_instance.current_page_index += 1
@@ -181,29 +199,50 @@ advance_dialog_queue :: proc(game_state: ^GameState) {
 			return
 		}
 
-		hide_dialog(game_state, current_instance)
+		hide_dialog(game_state, dialog, current_instance)
 	}
 
 	if len(dialog.queue) > 0 {
-		show_dialog_instance(game_state, pop(&dialog.queue))
+		show_dialog_instance(dialog, pop(&dialog.queue))
 	}
 }
 
-add_dialog_to_queue :: proc(game_state: ^GameState, id: DialogId, pages: []DialogPageDef) {
-	dialog := &game_state.gameplay.dialog
-
-	dialog_instance := create_dialog_instance(id, pages)
+add_dialog_to_queue_raw :: proc(
+	dialog: ^Dialog,
+	id: DialogId,
+	pages: []DialogPageDef,
+	max_line_width := MAX_CHARACTERS_PER_LINE,
+) {
+	dialog_instance := create_dialog_instance(id, pages, max_line_width)
 
 	if len(dialog.queue) < 1 && dialog.current_instance == nil {
 		// Skip queue and show it directly
-		show_dialog_instance(game_state, dialog_instance)
+		show_dialog_instance(dialog, dialog_instance)
 	} else {
 		append(&dialog.queue, dialog_instance)
 	}
 }
 
-hide_dialog :: proc(game_state: ^GameState, dialog_instance: ^DialogInstance) {
-	dialog := &game_state.gameplay.dialog
+add_dialog_to_queue_definition :: proc(
+	dialog: ^Dialog,
+	id: DialogId,
+	max_line_width := MAX_CHARACTERS_PER_LINE,
+) {
+	page_definition := DIALOG_DEFINITIONS[id]
+	add_dialog_to_queue_raw(dialog, id, page_definition, max_line_width)
+}
+
+add_dialog_to_queue :: proc {
+	add_dialog_to_queue_raw,
+	add_dialog_to_queue_definition,
+}
+
+clear_dialog_queue :: proc(dialog: ^Dialog) {
+	clear(&dialog.queue)
+	dialog.current_instance = nil
+}
+
+hide_dialog :: proc(game_state: ^GameState, dialog: ^Dialog, dialog_instance: ^DialogInstance) {
 	id := dialog_instance.id
 	delete_dialog_instance(dialog_instance)
 	dialog.current_instance = nil
@@ -213,12 +252,11 @@ hide_dialog :: proc(game_state: ^GameState, dialog_instance: ^DialogInstance) {
 	case .INTRO_DIALOG:
 		give_task(game_state, .INTO_GET_TO_DEPOT)
 		show_tip(game_state, .ANY_KEY_TO_MOVE)
+	case .FIRST_DEPOT_VISIT:
 	}
 }
 
-update_dialog :: proc(game_state: ^GameState) {
-	dialog := &game_state.gameplay.dialog
-
+update_dialog :: proc(game_state: ^GameState, dialog: ^Dialog) {
 	current_instance, ok := dialog.current_instance.?
 	if !ok {
 		return
@@ -226,12 +264,9 @@ update_dialog :: proc(game_state: ^GameState) {
 	current_page := current_instance.pages[current_instance.current_page_index]
 
 	if dialog.is_animation_active {
-
 		if dialog.char_counter >= current_page.character_count {
 			dialog.is_animation_active = false
-		}
-
-		if dialog.char_counter_t <= 0 {
+		} else if dialog.char_counter_t <= 0 {
 			dialog.char_counter += 1
 			dialog.char_counter_t = 1
 
@@ -254,14 +289,12 @@ update_dialog :: proc(game_state: ^GameState) {
 			dialog.is_animation_active = false
 			dialog.char_counter = current_page.character_count
 		} else {
-			advance_dialog_queue(game_state)
+			advance_dialog_queue(game_state, dialog)
 		}
 	}
 }
 
-draw_dialog :: proc(game_state: ^GameState) {
-	dialog := &game_state.gameplay.dialog
-
+draw_dialog :: proc(game_state: ^GameState, dialog: ^Dialog) {
 	current_instance, ok := dialog.current_instance.?
 	if !ok {
 		return
@@ -284,7 +317,7 @@ draw_dialog :: proc(game_state: ^GameState) {
 	char_count := 0
 	outer: for line, i in current_page.lines {
 		for glyph, col in line {
-			if char_count > dialog.char_counter {
+			if char_count >= dialog.char_counter {
 				break outer
 			}
 			render_glyph(game_state, origin.x + 2 + col, origin.y + 2 + i, glyph, rl.WHITE)

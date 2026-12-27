@@ -66,7 +66,7 @@ init :: proc() {
 	place_structure(&game_state, {-30, 0}, .DEPOT)
 
 	game_state.depot = {
-		input_buffer = strings.builder_make(context.allocator),
+		
 	}
 }
 
@@ -115,9 +115,8 @@ shutdown :: proc() {
 	rl.CloseWindow()
 	unload_assets()
 
-	strings.builder_destroy(&game_state.depot.input_buffer)
-	strings.builder_destroy(&game_state.depot.input_feedback)
 	delete_dialog(&game_state.gameplay.dialog)
+	delete_dialog(&game_state.depot.dialog)
 }
 
 should_run :: proc() -> bool {

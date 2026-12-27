@@ -17,16 +17,20 @@ DEPOT
     ENTER
     
 ┌──────────────────────────────────────────────────────────────┐
-│  [ ??? ]                                                  0$ │
+│  [ ??? ]                                                 0$  │
 │  "Lorem Ipsum"                                               │
 │                                                              │
-│  BAG (2/3)                      DELIVERIES                   │
-│  > scrap                  5$      2x scrap  (1/2)       25$  │
-│    wire                  10$      cell -> tower         40$  │
-│    sell all              15$                                 │
 │                                                              │
-│  UPGRADES                                                    │
-│    bag        3 -> 4    100$                                 │
+│  BAG (2/3)                      DELIVERIES                   │
+│    cell    [job]          --    > cell -> tower         40$  │
+│    scrap                  5$      medkit -> relay       55$  │
+│    -                              -                          │
+│    sell all               5$      -                          │
+│                                                              │
+│  UPGRADES                       TOWER · 42↑ 12→              │
+│    bag       3 -> 4     100$      takes 1 bag slot           │
+│    lamp      1 -> 2      80$      deliver to TOWER           │
+│    -                              pay on drop-off            │
 │                                                              │
 │    leave                                                     │
 └──────────────────────────────────────────────────────────────┘

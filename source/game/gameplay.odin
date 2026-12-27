@@ -288,11 +288,7 @@ update_gameplay_scene :: proc(game_state: ^GameState) {
 			switch_scene(game_state, .DEPOT)
 		}
 		if rl.IsKeyPressed(.F3) {
-			add_dialog_to_queue(
-				game_state,
-				.INTRO_DIALOG,
-				{{"???", "..."}, {"???", "are you alive?"}},
-			)
+			add_dialog_to_queue(&game_state.gameplay.dialog, .INTRO_DIALOG)
 		}
 		if rl.IsKeyPressed(.F4) {
 			show_tip(game_state, .ANY_KEY_TO_MOVE)
@@ -300,7 +296,7 @@ update_gameplay_scene :: proc(game_state: ^GameState) {
 	}
 
 	if current, ok := game_state.gameplay.dialog.current_instance.?; ok {
-		update_dialog(game_state)
+		update_dialog(game_state, &game_state.gameplay.dialog)
 	}
 }
 
