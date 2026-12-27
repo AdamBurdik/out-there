@@ -97,7 +97,29 @@ draw_depot_dialog :: proc(game_state: ^GameState, origin: Coord) {
 }
 
 draw_depot_bag :: proc(game_state: ^GameState, origin: Coord) {
+	bag_header := fmt.tprintf(
+		"BAG (%d/%d)",
+		len(game_state.gameplay.inventory),
+		get_inventory_capacity(game_state),
+	)
+	render_glyph_string(game_state, origin, bag_header, rl.WHITE)
 
+	inventory_capacity := get_inventory_capacity(game_state)
+	for slot := 0; slot < inventory_capacity; slot += 1 {
+		if slot >= len(game_state.gameplay.inventory) {
+			render_glyph(game_state, origin.x + 2, origin.y + 1 + slot, '-', rl.WHITE)
+			continue
+		}
+
+		item_type := game_state.gameplay.inventory[slot]
+
+		render_glyph_string(
+			game_state,
+			{origin.x + 2, origin.y + 1 + slot},
+			get_item_display_name(item_type),
+			rl.WHITE,
+		)
+	}
 }
 
 draw_depot_upgrades :: proc(game_state: ^GameState, origin: Coord) {
@@ -120,6 +142,7 @@ draw_depot_scene :: proc(game_state: ^GameState) {
 
 	render_border(game_state, origin, DEPOT_UI_WIDTH, DEPOT_UI_HEIGHT)
 	draw_depot_dialog(game_state, {origin.x + 3, origin.y + 1})
+	draw_depot_bag(game_state, {origin.x + 3, origin.y + 5})
 }
 
 update_depot_scene :: proc(game_state: ^GameState) {
