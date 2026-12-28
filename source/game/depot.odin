@@ -2,19 +2,19 @@ package game
 
 import "core:fmt"
 import random "core:math/rand"
-import "core:strconv"
-import "core:strings"
 import "core:unicode/utf8"
 import rl "vendor:raylib"
 
 DEPOT_UI_WIDTH :: 64
-DEPOT_UI_HEIGHT :: 21
+DEPOT_UI_HEIGHT :: 16
 DEPOT_MAX_DIALOG_WIDTH :: DEPOT_UI_WIDTH - 6
 
 DepotState :: struct {
-	dialog:     Dialog,
-	last_event: DepotLineEvent,
-	last_index: int,
+	dialog:                Dialog,
+	last_event:            DepotLineEvent,
+	last_index:            int,
+	cursor_slot_column:    int,
+	cursor_slot_row_index: int,
 }
 
 DepotLineEvent :: enum {
@@ -43,7 +43,32 @@ DEPOT_LINES := [DepotLineEvent][]string {
 	.BAG_FULL        = {},
 }
 
+CURSOR_SLOTS := [][]Coord {
+	{
+		// Bag
+		{0, 0},
+		{0, 1},
+		{0, 2},
+		{0, 3}, // Sell all
+		// Upgrades
+		{0, 6},
+		{0, 7},
+		{0, 8},
+		// Leave
+		{0, 10},
+	},
+	{
+		// Deliveries
+		{1, 0},
+		{1, 1},
+		{1, 2},
+		{1, 3},
+	},
+}
+
 load_depot_scene :: proc(game_state: ^GameState) {
+	game_state.depot.cursor_slot_column = 0
+	game_state.depot.cursor_slot_row_index = 7
 	if !has_seen_dialog(&game_state.depot.dialog, .FIRST_DEPOT_VISIT) {
 		add_dialog_to_queue(&game_state.depot.dialog, .FIRST_DEPOT_VISIT, DEPOT_MAX_DIALOG_WIDTH)
 	} else {
@@ -64,6 +89,49 @@ depot_say :: proc(game_state: ^GameState, event: DepotLineEvent) {
 	depot.last_index = idx
 
 	add_dialog_to_queue_raw(&depot.dialog, .DEPOT_GENERIC, {{"???", pool[idx]}})
+}
+
+move_cursor :: proc(game_state: ^GameState, dir: Coord) {
+	depot := &game_state.depot
+
+	column := depot.cursor_slot_column
+	row := depot.cursor_slot_row_index
+
+	// Some really magical shit. It works, its kinda simple
+	// but no idea how to explain it, soo maybe dont touch it?
+
+	// Horizontal cursor movement
+	if row + dir.y >= 0 {
+		column_length := len(CURSOR_SLOTS[column])
+
+		if row + dir.y < column_length {
+			// Cursor is in bounds
+			depot.cursor_slot_row_index += dir.y
+		} else {
+			// Cursor is out of bounds
+			if dir.y == -1 {
+				depot.cursor_slot_row_index = column_length - 2
+			}
+		}
+	}
+
+	// Vertical cursor movement
+	if column + dir.x >= 0 &&
+	   column + dir.x < len(CURSOR_SLOTS) &&
+	   column + dir.x < len(CURSOR_SLOTS[column + dir.x]) {
+		depot.cursor_slot_column += dir.x
+
+		new_column_length := len(CURSOR_SLOTS[column + dir.x])
+	}
+}
+
+on_cursor_press :: proc(game_state: ^GameState) {
+	// cursor := game_state.depot.cursor
+
+	// switch cursor {
+	// case {0, 10}:
+	// 	switch_scene(game_state, .GAMEPLAY)
+	// }
 }
 
 draw_depot_dialog :: proc(game_state: ^GameState, origin: Coord) {
@@ -123,15 +191,50 @@ draw_depot_bag :: proc(game_state: ^GameState, origin: Coord) {
 }
 
 draw_depot_upgrades :: proc(game_state: ^GameState, origin: Coord) {
+	render_glyph_string(game_state, origin, "UPGRADES", rl.WHITE)
 
+	for i := 0; i < 3; i += 1 {
+		if i >= len(UpgradeType) {
+			render_glyph(game_state, origin.x + 2, origin.y + 1 + i, '-', rl.WHITE)
+			continue
+		}
+
+		upgrade_type := UpgradeType(i)
+		upgrade, ok := get_upgrade(game_state, upgrade_type)
+		// TODO: Handle when upgrade is not present (when ok is false)
+		definition := get_upgrade_definition(upgrade_type)
+		// TODO: Show MAX when upgrade is at max level
+
+		label := fmt.tprintf(
+			"%-9s %2d -> %-2d %6d$",
+			definition.display_name,
+			upgrade.level,
+			upgrade.level + 1,
+			definition.price,
+		)
+		render_glyph_string(game_state, {origin.x + 2, origin.y + 1 + i}, label, rl.WHITE)
+	}
 }
 
 draw_depot_deliveries :: proc(game_state: ^GameState, origin: Coord) {
-
+	render_glyph_string(game_state, origin, "DELIVERIES", rl.WHITE)
 }
 
 draw_depot_delivery_info :: proc(game_state: ^GameState, origin: Coord) {
 
+}
+
+draw_depot_cursor :: proc(game_state: ^GameState, origin: Coord) {
+	depot := &game_state.depot
+	column := CURSOR_SLOTS[depot.cursor_slot_column]
+	column_length := len(column)
+	row := depot.cursor_slot_row_index
+	if row >= column_length {
+		row = column_length - 1
+	}
+	slot := column[row]
+
+	render_glyph(game_state, origin.x + slot.x * 31, origin.y + slot.y, '>', rl.WHITE)
 }
 
 draw_depot_scene :: proc(game_state: ^GameState) {
@@ -143,8 +246,38 @@ draw_depot_scene :: proc(game_state: ^GameState) {
 	render_border(game_state, origin, DEPOT_UI_WIDTH, DEPOT_UI_HEIGHT)
 	draw_depot_dialog(game_state, {origin.x + 3, origin.y + 1})
 	draw_depot_bag(game_state, {origin.x + 3, origin.y + 5})
+	draw_depot_upgrades(game_state, {origin.x + 3, origin.y + 11})
+	draw_depot_deliveries(game_state, {origin.x + 3 + 31, origin.y + 5})
+
+	render_glyph_string(game_state, {origin.x + 5, origin.y + 16}, "leave", rl.WHITE)
+
+	draw_depot_cursor(game_state, {origin.x + 3, origin.y + 6})
 }
 
 update_depot_scene :: proc(game_state: ^GameState) {
 	update_dialog(game_state, &game_state.depot.dialog)
+
+	// Controls for cursor
+	if rl.IsKeyPressed(.UP) {
+		move_cursor(game_state, {0, -1})
+	}
+	if rl.IsKeyPressed(.DOWN) {
+		move_cursor(game_state, {0, 1})
+	}
+	if rl.IsKeyPressed(.LEFT) {
+		move_cursor(game_state, {-1, 0})
+	}
+	if rl.IsKeyPressed(.RIGHT) {
+		move_cursor(game_state, {1, 0})
+	}
+	if rl.IsKeyPressed(.ENTER) {
+		on_cursor_press(game_state)
+	}
+	if rl.IsKeyPressed(.HOME) {
+		game_state.depot.cursor_slot_row_index = 0
+	}
+	if rl.IsKeyPressed(.END) {
+		game_state.depot.cursor_slot_row_index =
+			len(CURSOR_SLOTS[game_state.depot.cursor_slot_column]) - 1
+	}
 }
