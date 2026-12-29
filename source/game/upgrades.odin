@@ -19,7 +19,7 @@ UpgradeDefinition :: struct {
 }
 
 UPGRADE_DEFINITIONS := [UpgradeType]UpgradeDefinition {
-	.BAG   = {"bag", 100, 4},
+	.BAG   = {"bag", 100, 5},
 	.LIGHT = {"light", 120, 5},
 }
 

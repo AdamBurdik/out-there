@@ -49,7 +49,7 @@ DEPOT_LINES := [DepotLineEvent][]string {
 		"next time get better things.",
 	},
 	.BUY             = {""},
-	.CANT_AFFORD     = {""},
+	.CANT_AFFORD     = {"come once you got money.", "not today.", "this is no charity."},
 	.DELIVERY_ACCEPT = {""},
 	.DELIVERY_ACTIVE = {""},
 	.BAG_FULL        = {""},
@@ -219,6 +219,43 @@ attempt_sell_item :: proc(game_state: ^GameState, slot: int) -> bool {
 	return true
 }
 
+attempt_buy_upgrade :: proc(game_state: ^GameState, slot: int) -> bool {
+	upgrade_type: UpgradeType
+
+	switch slot {
+	case 0:
+		// Bag
+		upgrade_type = .BAG
+	case 1:
+		// Light
+		upgrade_type = .LIGHT
+	case:
+		return false
+	}
+
+	upgrade := get_upgrade(game_state, upgrade_type)
+	if upgrade == nil {
+		// TODO: idk
+	}
+
+	upgrade_definition := get_upgrade_definition(upgrade_type)
+
+	if upgrade.level >= upgrade_definition.max_level {
+		// Already max level
+		return false
+	}
+
+	if game_state.gameplay.money < upgrade_definition.price {
+		// Not enough money :(
+		return false
+	}
+	// TODO: Do some scaling of price based on level
+	game_state.gameplay.money -= upgrade_definition.price
+	upgrade.level += 1
+
+	return true
+}
+
 on_cursor_press :: proc(game_state: ^GameState) {
 	row := game_state.depot.cursor_slot_row_index
 	column := game_state.depot.cursor_slot_column
@@ -226,8 +263,10 @@ on_cursor_press :: proc(game_state: ^GameState) {
 	if column == 0 {
 		switch row {
 		case 0, 1, 2, 3, 4:
+			// Sell item
 			if attempt_sell_item(game_state, row) do depot_say(game_state, .SELL)
 		case 5:
+			// Sell all
 			success := false
 			for slot := 0; slot < len(game_state.gameplay.inventory); slot += 1 {
 				if attempt_sell_item(game_state, slot) {
@@ -235,6 +274,13 @@ on_cursor_press :: proc(game_state: ^GameState) {
 				}
 			}
 			if success do depot_say(game_state, .SELL_ALL)
+		case 6, 7, 8:
+			// Upgrade
+			if attempt_buy_upgrade(game_state, row - 6) {
+				depot_say(game_state, .BUY)
+			} else {
+				depot_say(game_state, .CANT_AFFORD)
+			}
 		case 9:
 			// Leave
 			switch_scene(game_state, .GAMEPLAY)
@@ -340,13 +386,19 @@ draw_depot_upgrades :: proc(game_state: ^GameState, origin: Coord) {
 		definition := get_upgrade_definition(upgrade_type)
 		// TODO: Show MAX when upgrade is at max level
 
-		label := fmt.tprintf(
-			"%-9s %2d -> %-2d %6d$",
-			definition.display_name,
-			upgrade.level,
-			upgrade.level + 1,
-			definition.price,
-		)
+		label: string
+		if upgrade.level >= definition.max_level {
+			// Max level
+			label = fmt.tprintf("%-22s MAX", definition.display_name)
+		} else {
+			label = fmt.tprintf(
+				"%-9s %2d -> %-2d %6d$",
+				definition.display_name,
+				upgrade.level,
+				upgrade.level + 1,
+				definition.price,
+			)
+		}
 		render_glyph_string(game_state, {origin.x + 2, origin.y + 1 + i}, label, rl.WHITE)
 	}
 }
@@ -374,7 +426,7 @@ draw_depot_cursor :: proc(game_state: ^GameState, origin: Coord) {
 
 draw_depot_scene :: proc(game_state: ^GameState) {
 	rl.ClearBackground(BACKGROUND_COLOR)
-	
+
 	center_x := game_state.columns / 2
 	center_y := game_state.rows / 2
 

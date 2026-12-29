@@ -301,6 +301,9 @@ update_gameplay_scene :: proc(game_state: ^GameState) {
 		if rl.IsKeyPressed(.F4) {
 			show_tip(game_state, .ANY_KEY_TO_MOVE)
 		}
+		if rl.IsKeyPressed(.F5) {
+			add_money(game_state, 999)
+		}
 	}
 
 	if current, ok := game_state.gameplay.dialog.current_instance.?; ok {

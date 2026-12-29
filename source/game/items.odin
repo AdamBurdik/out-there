@@ -42,7 +42,7 @@ get_item_definition :: proc(item: ItemType) -> ItemDefinition {
 get_item_display_name :: proc(item: ItemType) -> string {
 	switch item {
 	case .NONE:
-		return "None"
+		return ""
 	case .SCRAP:
 		return "Scrap"
 	case .WIRE:
