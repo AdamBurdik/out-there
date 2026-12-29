@@ -1,6 +1,6 @@
 package game
 
-LIGHT_UPGRADE_BASE :: 20
+LIGHT_UPGRADE_BASE :: 5
 
 UpgradeType :: enum {
 	BAG,
