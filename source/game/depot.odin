@@ -180,22 +180,26 @@ find_nearest_valid_row :: proc(
 can_cursor_move_on :: proc(game_state: ^GameState, row: int, column: int) -> bool {
 	log.debugf("row: %d column: %d", row, column)
 	if column == 0 {
-		// Sell all
-		if row == 5 {
-			return true
-		}
-
 		// Bag
 		if row >= 0 && row <= 4 {
 			return game_state.gameplay.inventory[row] != .NONE
 		}
 
-		if row == 6 {
+		// Sell all
+		if row == 5 {
 			return true
 		}
+
 		if row >= 6 && row <= 8 {
-			// TODO: Check if the upgrade is available or not
-			return false
+			upgrade_type := UpgradeType(row - 6)
+			upgrade := get_upgrade(game_state, upgrade_type)
+			if upgrade == nil {
+				return false
+			}
+
+			upgrade_definition := get_upgrade_definition(upgrade_type)
+
+			return upgrade.level < upgrade_definition.max_level
 		}
 
 		// Leave
@@ -380,11 +384,10 @@ draw_depot_upgrades :: proc(game_state: ^GameState, origin: Coord) {
 		upgrade_type := UpgradeType(i)
 		upgrade := get_upgrade(game_state, upgrade_type)
 		if upgrade == nil {
-			continue
+			give_upgrade(game_state, {upgrade_type, 1})
+			upgrade = get_upgrade(game_state, upgrade_type)
 		}
-		// TODO: Handle when upgrade is not present (when upgrade is nil)
 		definition := get_upgrade_definition(upgrade_type)
-		// TODO: Show MAX when upgrade is at max level
 
 		label: string
 		if upgrade.level >= definition.max_level {
