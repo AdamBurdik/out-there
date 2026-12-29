@@ -1,6 +1,7 @@
 package game
 
 import rl "vendor:raylib"
+import log "core:log"
 
 Collectable :: struct {
 	id:           int,
@@ -16,6 +17,10 @@ CollectableCell :: struct {
 }
 
 check_collectable :: proc(game_state: ^GameState, collectable: ^Collectable) -> bool {
+	if collectable.item == .NONE {
+		log.panicf("Collectable item is of type NONE")
+	}
+
 	trail_map := &game_state.gameplay.trail_map
 	definition := get_item_definition(collectable.item)
 
@@ -28,7 +33,6 @@ check_collectable :: proc(game_state: ^GameState, collectable: ^Collectable) -> 
 		}
 	}
 
-	give_item(game_state, collectable.item)
 	if !give_item(game_state, collectable.item) {
 		return false
 	}

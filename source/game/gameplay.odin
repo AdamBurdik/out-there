@@ -26,7 +26,7 @@ GameplayState :: struct {
 	collectables_map:    map[int]Collectable,
 
 	// Inventory
-	inventory:           [dynamic]ItemType,
+	inventory:           [5]ItemType,
 
 	// Fixed cells
 	fixed_cells:         map[Coord]FixedCell,
@@ -320,14 +320,6 @@ add_money :: proc(game_state: ^GameState, amount: int) -> int {
 
 take_money :: proc(game_state: ^GameState, amount: int) {
 	game_state.gameplay.money += amount
-}
-
-get_inventory_capacity :: proc(game_state: ^GameState) -> int {
-	upgrade, exist := get_upgrade(game_state, .BAG)
-	if !exist {
-		return 0
-	}
-	return upgrade.level
 }
 
 delete_gameplay_state :: proc(game_state: ^GameState) {

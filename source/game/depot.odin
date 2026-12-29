@@ -187,7 +187,21 @@ draw_depot_bag :: proc(game_state: ^GameState, origin: Coord) {
 			get_item_display_name(item_type),
 			rl.WHITE,
 		)
+
+		price := get_item_sell_price(item_type)
+		render_glyph_string(
+			game_state,
+			{origin.x + 23, origin.y + 1 + slot},
+			fmt.tprintf("%4d$", price),
+			rl.WHITE,
+		)
 	}
+	render_glyph_string(
+		game_state,
+		{origin.x + 2, origin.y + 1 + inventory_capacity},
+		"sell all",
+		rl.WHITE,
+	)
 }
 
 draw_depot_upgrades :: proc(game_state: ^GameState, origin: Coord) {

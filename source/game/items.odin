@@ -42,7 +42,7 @@ get_item_definition :: proc(item: ItemType) -> ItemDefinition {
 get_item_display_name :: proc(item: ItemType) -> string {
 	switch item {
 	case .NONE:
-		return ""
+		return "None"
 	case .SCRAP:
 		return "Scrap"
 	case .WIRE:
@@ -55,13 +55,4 @@ get_item_display_name :: proc(item: ItemType) -> string {
 
 get_item_sell_price :: proc(item: ItemType) -> int {
 	return get_item_definition(item).price
-}
-
-give_item :: proc(game_state: ^GameState, item: ItemType) -> bool {
-	if len(game_state.gameplay.inventory) >= get_inventory_capacity(game_state) {
-		return false
-	}
-
-	append(&game_state.gameplay.inventory, item)
-	return true
 }

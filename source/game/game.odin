@@ -57,6 +57,11 @@ init :: proc() {
 
 	for i := 0; i < 10; i += 1 {
 		item_type := random.choice_enum(ItemType)
+		if item_type == .NONE {
+			i -= 1
+			continue
+		}
+
 		offset_x := random.int_range(-100, 100)
 		offset_y := random.int_range(-100, 100)
 
