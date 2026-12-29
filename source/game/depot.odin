@@ -34,9 +34,20 @@ DEPOT_LINES := [DepotLineEvent][]string {
 		"still breathing. good.",
 		"air is kinda thick today.",
 		"show me what you found.",
+		"you again?",
+		"BOO! - i hope i got you",
 	},
-	.SELL            = {""},
-	.SELL_ALL        = {""},
+	.SELL            = {
+		"i would appreciate something more valuable.",
+		"this again?",
+		"I NEEDED THAT!",
+	},
+	.SELL_ALL        = {
+		"thats all?",
+		"nice founds.",
+		"all garbage.",
+		"next time get better things.",
+	},
 	.BUY             = {""},
 	.CANT_AFFORD     = {""},
 	.DELIVERY_ACCEPT = {""},
@@ -72,6 +83,7 @@ CURSOR_SLOTS := [][]Coord {
 }
 
 load_depot_scene :: proc(game_state: ^GameState) {
+	clear_dialog_queue(&game_state.depot.dialog)
 	game_state.depot.cursor_slot_column = 0
 	game_state.depot.cursor_slot_row_index = 9
 	if !has_seen_dialog(&game_state.depot.dialog, .FIRST_DEPOT_VISIT) {

@@ -55,7 +55,7 @@ DIALOG_DEFINITIONS := #partial [DialogId][]DialogPageDef {
 }
 
 has_seen_dialog :: proc(dialog: ^Dialog, id: DialogId) -> bool {
-	return id in game_state.gameplay.dialog.seen_dialogs
+	return id in dialog.seen_dialogs
 }
 
 create_dialog_page :: proc(
