@@ -27,7 +27,7 @@ on_character_typed :: proc(game_state: ^GameState, char: rune) {
 		current_pos,
 		gameplay.player_direction,
 		rl.WHITE,
-		rl.BLACK,
+		BACKGROUND_COLOR,
 		false,
 	}
 
