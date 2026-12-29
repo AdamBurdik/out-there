@@ -200,11 +200,12 @@ on_cursor_press :: proc(game_state: ^GameState) {
 
 	if column == 0 {
 		switch row {
-		case 9: // Leave
+		case 9:
+			// Leave
 			switch_scene(game_state, .GAMEPLAY)
 		}
 	} else {
-		
+
 	}
 }
 
@@ -239,15 +240,16 @@ draw_depot_dialog :: proc(game_state: ^GameState, origin: Coord) {
 }
 
 draw_depot_bag :: proc(game_state: ^GameState, origin: Coord) {
+	inventory_capacity := get_inventory_capacity(game_state)
+	inventory_length := len(game_state.gameplay.inventory)
+
 	bag_header := fmt.tprintf(
 		"BAG (%d/%d)",
-		len(game_state.gameplay.inventory),
-		get_inventory_capacity(game_state),
+		get_inventory_item_amount(game_state),
+		inventory_capacity,
 	)
 	render_glyph_string(game_state, origin, bag_header, rl.WHITE)
 
-	inventory_capacity := get_inventory_capacity(game_state)
-	inventory_length := len(game_state.gameplay.inventory)
 	for slot := 0; slot < inventory_length; slot += 1 {
 		item_type := game_state.gameplay.inventory[slot]
 
