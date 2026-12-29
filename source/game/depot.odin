@@ -370,6 +370,8 @@ draw_depot_cursor :: proc(game_state: ^GameState, origin: Coord) {
 }
 
 draw_depot_scene :: proc(game_state: ^GameState) {
+	rl.ClearBackground(rl.BLACK)
+	
 	center_x := game_state.columns / 2
 	center_y := game_state.rows / 2
 
