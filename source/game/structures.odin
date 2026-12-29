@@ -12,6 +12,7 @@ StructureType :: enum {
 Structure :: struct {
 	pos:            Coord,
 	type:           StructureType,
+	size:           Dimensions,
 	is_highlighted: bool,
 }
 
@@ -60,7 +61,15 @@ place_structure :: proc(game_state: ^GameState, origin: Coord, type: StructureTy
 		}
 	}
 
-	append(&game_state.gameplay.structures, Structure{origin, type, false})
+	append(
+		&game_state.gameplay.structures,
+		Structure {
+			origin,
+			type,
+			{utf8.rune_count_in_string(definition.layout[0]), len(definition.layout)},
+			false,
+		},
+	)
 }
 
 get_structure_top_left :: proc(origin: Coord, definition: StructureDefinition) -> Coord {

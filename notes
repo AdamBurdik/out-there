@@ -20,8 +20,9 @@ DEPOT
 │  [ ??? ]                                                 0$  │
 │  "Lorem Ipsum"                                               │
 │                                                              │
-│                                                              │
-│  BAG (2/3)                      DELIVERIES                   │
+└──────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│  BAG (2/3)                0$    DELIVERIES                   │
 │    cell    [job]          --    > cell -> tower         40$  │
 │    scrap                  5$      medkit -> relay       55$  │
 │    -                              -                          │
@@ -34,7 +35,7 @@ DEPOT
 │    lamp      1 -> 2      80$      deliver to TOWER           │
 │    -                              pay on drop-off            │
 │                                                              │
-│    leave                                                     │
+│    leave                                                  00 │
 └──────────────────────────────────────────────────────────────┘
                         [wasd]  [space]
 
@@ -93,3 +94,20 @@ DEPOT:
 │ are you alive? │
 └────────────────┘
 
+IDEAS:
+- Repairs
+    Player takes damage when outside, can buy repair inside. 
+    After breakdown all items are dropped, all features are disabled: no inventory, tasks.
+
+- Darkness
+    Basically fog/render distance which player can see. Not noticeable near depot, but in distance it gets worse and worse.
+    Upgrades are required. Without them its impossible to see.
+
+STORY LINE:
+- Air is toxic, few people that survived are living underground in isolated bunkers. 
+Few groups know about each other, but cant communicate -> bad radio equipment.
+- The player appears, ??? from depot caches their radio emergency signal
+and sends them a message with cordinates of depot. ??? is sceptical of player and just tells them
+to gather some garbage so ??? can improve their radio. ??? believes player will die outside.
+When player brings garbage to depot, ??? offers to give money for it. 
+- 

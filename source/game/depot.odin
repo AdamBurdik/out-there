@@ -7,7 +7,7 @@ import "core:unicode/utf8"
 import rl "vendor:raylib"
 
 DEPOT_UI_WIDTH :: 64
-DEPOT_UI_HEIGHT :: 18
+DEPOT_UI_HEIGHT :: 15
 DEPOT_MAX_DIALOG_WIDTH :: DEPOT_UI_WIDTH - 6
 
 DepotState :: struct {
@@ -105,6 +105,7 @@ depot_say :: proc(game_state: ^GameState, event: DepotLineEvent) {
 	depot.last_event = event
 	depot.last_index = idx
 
+	clear_dialog_queue(&depot.dialog)
 	add_dialog_to_queue_raw(&depot.dialog, .DEPOT_GENERIC, {{"???", pool[idx]}})
 }
 
@@ -206,15 +207,16 @@ can_cursor_move_on :: proc(game_state: ^GameState, row: int, column: int) -> boo
 	return false
 }
 
-attempt_sell_item :: proc(game_state: ^GameState, slot: int) {
+attempt_sell_item :: proc(game_state: ^GameState, slot: int) -> bool {
 	item_type := game_state.gameplay.inventory[slot]
 	if item_type == .NONE {
-		return
+		return false
 	}
 
 	price := get_item_sell_price(item_type)
 	game_state.gameplay.inventory[slot] = .NONE
 	add_money(game_state, price)
+	return true
 }
 
 on_cursor_press :: proc(game_state: ^GameState) {
@@ -224,13 +226,15 @@ on_cursor_press :: proc(game_state: ^GameState) {
 	if column == 0 {
 		switch row {
 		case 0, 1, 2, 3, 4:
-			attempt_sell_item(game_state, row)
-			depot_say(game_state, .SELL)
+			if attempt_sell_item(game_state, row) do depot_say(game_state, .SELL)
 		case 5:
+			success := false
 			for slot := 0; slot < len(game_state.gameplay.inventory); slot += 1 {
-				attempt_sell_item(game_state, slot)
-				depot_say(game_state, .SELL_ALL)
+				if attempt_sell_item(game_state, slot) {
+					success = true
+				}
 			}
+			if success do depot_say(game_state, .SELL_ALL)
 		case 9:
 			// Leave
 			switch_scene(game_state, .GAMEPLAY)
@@ -249,13 +253,15 @@ draw_depot_dialog :: proc(game_state: ^GameState, origin: Coord) {
 		return
 	}
 
-	current_page := current_instance.pages[current_instance.current_page_index]
+	render_border(game_state, origin, DEPOT_UI_WIDTH, 3)
 
+	current_page := current_instance.pages[current_instance.current_page_index]
 	name_length := utf8.rune_count_in_string(current_page.name)
 
-	render_glyph(game_state, origin.x, origin.y, '[', rl.WHITE)
-	render_glyph_string(game_state, {origin.x + 2, origin.y}, current_page.name, rl.WHITE)
-	render_glyph(game_state, origin.x + 3 + name_length, origin.y, ']', rl.WHITE)
+
+	render_glyph(game_state, origin.x + 2, origin.y + 1, '[', rl.WHITE)
+	render_glyph_string(game_state, {origin.x + 4, origin.y + 1}, current_page.name, rl.WHITE)
+	render_glyph(game_state, origin.x + 5 + name_length, origin.y + 1, ']', rl.WHITE)
 
 	char_count := 0
 	outer: for line, i in current_page.lines {
@@ -263,7 +269,7 @@ draw_depot_dialog :: proc(game_state: ^GameState, origin: Coord) {
 			if char_count >= dialog.char_counter {
 				break outer
 			}
-			render_glyph(game_state, origin.x + col, origin.y + 1 + i, glyph, rl.WHITE)
+			render_glyph(game_state, origin.x + col + 2, origin.y + 2 + i, glyph, rl.WHITE)
 			if glyph != ' ' {
 				char_count += 1
 			}
@@ -367,17 +373,16 @@ draw_depot_scene :: proc(game_state: ^GameState) {
 	center_x := game_state.columns / 2
 	center_y := game_state.rows / 2
 
-	origin := Coord{center_x - DEPOT_UI_WIDTH / 2, center_y - DEPOT_UI_HEIGHT / 2}
+	origin := Coord{center_x - DEPOT_UI_WIDTH / 2, center_y - DEPOT_UI_HEIGHT / 2 + 4}
+	draw_depot_dialog(game_state, {origin.x, origin.y - 5})
 
 	render_border(game_state, origin, DEPOT_UI_WIDTH, DEPOT_UI_HEIGHT)
-	draw_depot_dialog(game_state, {origin.x + 3, origin.y + 1})
-	draw_depot_bag(game_state, {origin.x + 3, origin.y + 5})
-	draw_depot_upgrades(game_state, {origin.x + 3, origin.y + 13})
-	draw_depot_deliveries(game_state, {origin.x + 3 + 31, origin.y + 5})
+	draw_depot_bag(game_state, {origin.x + 3, origin.y + 1})
+	draw_depot_upgrades(game_state, {origin.x + 3, origin.y + 9})
+	draw_depot_deliveries(game_state, {origin.x + 3 + 31, origin.y + 1})
+	render_glyph_string(game_state, {origin.x + 5, origin.y + 14}, "leave", rl.WHITE)
 
-	render_glyph_string(game_state, {origin.x + 5, origin.y + 18}, "leave", rl.WHITE)
-
-	draw_depot_cursor(game_state, {origin.x + 3, origin.y + 6})
+	draw_depot_cursor(game_state, {origin.x + 3, origin.y + 2})
 
 	render_glyph_string(
 		game_state,

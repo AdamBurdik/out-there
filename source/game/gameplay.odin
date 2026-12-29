@@ -236,6 +236,8 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 		rl.WHITE,
 	)
 
+	draw_darkness(game_state)
+
 	draw_ui_overlay(game_state)
 }
 

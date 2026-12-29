@@ -93,7 +93,7 @@ update :: proc() {
 	// -- Actual Drawing --
 	rl.BeginDrawing()
 	{
-		rl.ClearBackground(rl.BLACK)
+		rl.ClearBackground({10, 10, 10, 255})
 		switch game_state.scene {
 		case .GAMEPLAY:
 			draw_gameplay_scene(&game_state)

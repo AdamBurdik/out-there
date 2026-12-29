@@ -144,10 +144,15 @@ _map_range_bounds :: proc(x, in_min, in_max, out_min, out_max: f32) -> f32 {
 	return out_min + t * (out_max - out_min)
 }
 
+_map_range_bounds_int :: proc(x, in_min, in_max, out_min, out_max: int) -> int {
+	return out_min + (x - in_min) * (out_max - out_min) / (in_max - in_min)
+}
+
 // 3. Create the procedure group for overloading
 map_range :: proc {
 	_map_range_01,
 	_map_range_bounds,
+	_map_range_bounds_int,
 }
 // Returns angle in radians
 get_coord_angle :: proc(origin: Coord, other: Coord) -> f32 {
@@ -182,4 +187,10 @@ distance_squared :: proc(a, b: Coord) -> int {
 	dx := a.x - b.x
 	dy := a.y - b.y
 	return dx * dx + dy * dy
+}
+
+distance :: proc(a, b: Coord, y_scale: f64 = 2.0) -> f64 {
+	dx := f64(a.x - b.x)
+	dy := f64(a.y - b.y) * y_scale
+	return math.sqrt(dx * dx + dy * dy)
 }
