@@ -72,9 +72,7 @@ init :: proc() {
 
 	place_structure(&game_state, DEPOT_POSITION, .DEPOT)
 
-	game_state.depot = {
-		
-	}
+	game_state.depot = {}
 }
 
 update :: proc() {

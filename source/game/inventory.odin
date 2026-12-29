@@ -1,18 +1,18 @@
 package game
 
 give_item :: proc(game_state: ^GameState, item: ItemType) -> bool {
-    for slot := 0; slot < get_inventory_capacity(game_state); slot += 1 {
-        if game_state.gameplay.inventory[slot] == .NONE {
-            game_state.gameplay.inventory[slot] = item
-            return true
-        }
-    }
-    return false
+	for slot := 0; slot < get_inventory_capacity(game_state); slot += 1 {
+		if game_state.gameplay.inventory[slot] == .NONE {
+			game_state.gameplay.inventory[slot] = item
+			return true
+		}
+	}
+	return false
 }
 
 get_inventory_capacity :: proc(game_state: ^GameState) -> int {
-	upgrade, exist := get_upgrade(game_state, .BAG)
-	if !exist {
+	upgrade := get_upgrade(game_state, .BAG)
+	if upgrade == nil {
 		return 0
 	}
 	return upgrade.level

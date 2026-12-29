@@ -49,15 +49,18 @@ get_player_light_radius :: proc(game_state: ^GameState) -> f32 {
 	D :: f32(220.0) // Depot light hits 0 at 220 cells
 	P :: f32(0.6) // Curve shape
 
-    // Cool function that will make the light decrease nicely
-    // y = 30\left(\max\left(0,1-\frac{x}{220}\right)\right)^{0.6}\left\{x\ge0\right\}
-    // Just paste it into desmos or smth. I pasted it in here for future me
+	// Cool function that will make the light decrease nicely
+	// y = 30\left(\max\left(0,1-\frac{x}{220}\right)\right)^{0.6}\left\{x\ge0\right\}
+	// Just paste it into desmos or smth. I pasted it in here for future me
 	depot_light: f32 = 0
 	if distance_from_depot < D {
 		depot_light = R * math.pow(max(0.0, 1.0 - distance_from_depot / D), P)
 	}
 
-	upgrade_bonus := f32(0)
+	upgrade_bonus: f32 = 0
+	if upgrade := get_upgrade(game_state, .LIGHT); upgrade != nil {
+		upgrade_bonus = f32(upgrade.level * LIGHT_UPGRADE_BASE)
+	}
 	return depot_light + upgrade_bonus
 }
 

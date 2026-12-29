@@ -332,8 +332,8 @@ draw_depot_upgrades :: proc(game_state: ^GameState, origin: Coord) {
 		}
 
 		upgrade_type := UpgradeType(i)
-		upgrade, ok := get_upgrade(game_state, upgrade_type)
-		// TODO: Handle when upgrade is not present (when ok is false)
+		upgrade := get_upgrade(game_state, upgrade_type)
+		// TODO: Handle when upgrade is not present (when upgrade is nil)
 		definition := get_upgrade_definition(upgrade_type)
 		// TODO: Show MAX when upgrade is at max level
 

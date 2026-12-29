@@ -1,7 +1,10 @@
 package game
 
+LIGHT_UPGRADE_BASE :: 20
+
 UpgradeType :: enum {
 	BAG,
+	LIGHT,
 }
 
 Upgrade :: struct {
@@ -16,16 +19,16 @@ UpgradeDefinition :: struct {
 }
 
 UPGRADE_DEFINITIONS := [UpgradeType]UpgradeDefinition {
-	.BAG = {"bag", 100, 4},
+	.BAG   = {"bag", 100, 4},
+	.LIGHT = {"light", 120, 5},
 }
 
 get_upgrade_definition :: proc(upgrade: UpgradeType) -> UpgradeDefinition {
 	return UPGRADE_DEFINITIONS[upgrade]
 }
 
-get_upgrade :: proc(game_state: ^GameState, type: UpgradeType) -> (^Upgrade, bool) {
-	upgrade, exist := &game_state.gameplay.upgrades[type]
-	return upgrade, exist
+get_upgrade :: proc(game_state: ^GameState, type: UpgradeType) -> ^Upgrade {
+	return &game_state.gameplay.upgrades[type]
 }
 
 give_upgrade :: proc(game_state: ^GameState, upgrade: Upgrade) {
