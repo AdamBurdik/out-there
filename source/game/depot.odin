@@ -1,12 +1,13 @@
 package game
 
 import "core:fmt"
+import "core:log"
 import random "core:math/rand"
 import "core:unicode/utf8"
 import rl "vendor:raylib"
 
 DEPOT_UI_WIDTH :: 64
-DEPOT_UI_HEIGHT :: 16
+DEPOT_UI_HEIGHT :: 18
 DEPOT_MAX_DIALOG_WIDTH :: DEPOT_UI_WIDTH - 6
 
 DepotState :: struct {
@@ -49,13 +50,15 @@ CURSOR_SLOTS := [][]Coord {
 		{0, 0},
 		{0, 1},
 		{0, 2},
-		{0, 3}, // Sell all
+		{0, 3},
+		{0, 4},
+		{0, 5}, // Sell all
 		// Upgrades
-		{0, 6},
-		{0, 7},
 		{0, 8},
-		// Leave
+		{0, 9},
 		{0, 10},
+		// Leave
+		{0, 12},
 	},
 	{
 		// Deliveries
@@ -63,12 +66,14 @@ CURSOR_SLOTS := [][]Coord {
 		{1, 1},
 		{1, 2},
 		{1, 3},
+		{1, 4},
+		{1, 5},
 	},
 }
 
 load_depot_scene :: proc(game_state: ^GameState) {
 	game_state.depot.cursor_slot_column = 0
-	game_state.depot.cursor_slot_row_index = 7
+	game_state.depot.cursor_slot_row_index = 9
 	if !has_seen_dialog(&game_state.depot.dialog, .FIRST_DEPOT_VISIT) {
 		add_dialog_to_queue(&game_state.depot.dialog, .FIRST_DEPOT_VISIT, DEPOT_MAX_DIALOG_WIDTH)
 	} else {
@@ -97,32 +102,96 @@ move_cursor :: proc(game_state: ^GameState, dir: Coord) {
 	column := depot.cursor_slot_column
 	row := depot.cursor_slot_row_index
 
-	// Some really magical shit. It works, its kinda simple
-	// but no idea how to explain it, soo maybe dont touch it?
-
-	// Horizontal cursor movement
-	if row + dir.y >= 0 {
-		column_length := len(CURSOR_SLOTS[column])
-
-		if row + dir.y < column_length {
-			// Cursor is in bounds
-			depot.cursor_slot_row_index += dir.y
-		} else {
-			// Cursor is out of bounds
-			if dir.y == -1 {
-				depot.cursor_slot_row_index = column_length - 2
+	// Vertical movement
+	if dir.y != 0 {
+		col_len := len(CURSOR_SLOTS[column])
+		for test_row := row + dir.y; test_row >= 0 && test_row < col_len; test_row += dir.y {
+			if can_cursor_move_on(game_state, test_row, column) {
+				row = test_row
+				break
 			}
 		}
 	}
 
-	// Vertical cursor movement
-	if column + dir.x >= 0 &&
-	   column + dir.x < len(CURSOR_SLOTS) &&
-	   column + dir.x < len(CURSOR_SLOTS[column + dir.x]) {
-		depot.cursor_slot_column += dir.x
+	// Horizontal movement
+	if dir.x != 0 {
+		for test_col := column + dir.x;
+		    test_col >= 0 && test_col < len(CURSOR_SLOTS);
+		    test_col += dir.x {
+			col_len := len(CURSOR_SLOTS[test_col])
+			if col_len == 0 {
+				continue
+			}
 
-		new_column_length := len(CURSOR_SLOTS[column + dir.x])
+			start_row := clamp(row, 0, col_len - 1)
+			if found_row, ok := find_nearest_valid_row(game_state, test_col, start_row); ok {
+				column = test_col
+				row = found_row
+				break
+			}
+		}
 	}
+
+	depot.cursor_slot_column = column
+	depot.cursor_slot_row_index = row
+}
+
+find_nearest_valid_row :: proc(
+	game_state: ^GameState,
+	column: int,
+	start_row: int,
+) -> (
+	int,
+	bool,
+) {
+	col_len := len(CURSOR_SLOTS[column])
+	if can_cursor_move_on(game_state, start_row, column) {
+		return start_row, true
+	}
+
+	for offset := 1; start_row - offset >= 0 || start_row + offset < col_len; offset += 1 {
+		up := start_row - offset
+		if up >= 0 && can_cursor_move_on(game_state, up, column) {
+			return up, true
+		}
+
+		down := start_row + offset
+		if down < col_len && can_cursor_move_on(game_state, down, column) {
+			return down, true
+		}
+	}
+
+	return 0, false
+}
+
+can_cursor_move_on :: proc(game_state: ^GameState, row: int, column: int) -> bool {
+	log.debugf("row: %d column: %d", row, column)
+	if column == 0 {
+		// Sell all
+		if row == 5 {
+			return true
+		}
+
+		// Bag
+		if row >= 0 && row <= 4 {
+			return game_state.gameplay.inventory[row] != .NONE
+		}
+
+		if row == 6 {
+			return true
+		}
+		if row >= 6 && row <= 8 {
+			// TODO: Check if the upgrade is available or not
+			return false
+		}
+
+		// Leave
+		if row == 9 {
+			return true
+		}
+	}
+
+	return false
 }
 
 on_cursor_press :: proc(game_state: ^GameState) {
@@ -173,13 +242,17 @@ draw_depot_bag :: proc(game_state: ^GameState, origin: Coord) {
 	render_glyph_string(game_state, origin, bag_header, rl.WHITE)
 
 	inventory_capacity := get_inventory_capacity(game_state)
-	for slot := 0; slot < inventory_capacity; slot += 1 {
-		if slot >= len(game_state.gameplay.inventory) {
+	inventory_length := len(game_state.gameplay.inventory)
+	for slot := 0; slot < inventory_length; slot += 1 {
+		item_type := game_state.gameplay.inventory[slot]
+
+		if slot >= inventory_capacity {
+			continue
+		}
+		if item_type == .NONE {
 			render_glyph(game_state, origin.x + 2, origin.y + 1 + slot, '-', rl.WHITE)
 			continue
 		}
-
-		item_type := game_state.gameplay.inventory[slot]
 
 		render_glyph_string(
 			game_state,
@@ -198,7 +271,7 @@ draw_depot_bag :: proc(game_state: ^GameState, origin: Coord) {
 	}
 	render_glyph_string(
 		game_state,
-		{origin.x + 2, origin.y + 1 + inventory_capacity},
+		{origin.x + 2, origin.y + 1 + inventory_length},
 		"sell all",
 		rl.WHITE,
 	)
@@ -260,10 +333,10 @@ draw_depot_scene :: proc(game_state: ^GameState) {
 	render_border(game_state, origin, DEPOT_UI_WIDTH, DEPOT_UI_HEIGHT)
 	draw_depot_dialog(game_state, {origin.x + 3, origin.y + 1})
 	draw_depot_bag(game_state, {origin.x + 3, origin.y + 5})
-	draw_depot_upgrades(game_state, {origin.x + 3, origin.y + 11})
+	draw_depot_upgrades(game_state, {origin.x + 3, origin.y + 13})
 	draw_depot_deliveries(game_state, {origin.x + 3 + 31, origin.y + 5})
 
-	render_glyph_string(game_state, {origin.x + 5, origin.y + 16}, "leave", rl.WHITE)
+	render_glyph_string(game_state, {origin.x + 5, origin.y + 18}, "leave", rl.WHITE)
 
 	draw_depot_cursor(game_state, {origin.x + 3, origin.y + 6})
 }

@@ -25,6 +25,8 @@ DEPOT
 │    cell    [job]          --    > cell -> tower         40$  │
 │    scrap                  5$      medkit -> relay       55$  │
 │    -                              -                          │
+│    -                              -                          │
+│    -                              -                          │
 │    sell all               5$      -                          │
 │                                                              │
 │  UPGRADES                       TOWER · 42↑ 12→              │
