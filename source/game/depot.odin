@@ -195,12 +195,17 @@ can_cursor_move_on :: proc(game_state: ^GameState, row: int, column: int) -> boo
 }
 
 on_cursor_press :: proc(game_state: ^GameState) {
-	// cursor := game_state.depot.cursor
+	row := game_state.depot.cursor_slot_row_index
+	column := game_state.depot.cursor_slot_column
 
-	// switch cursor {
-	// case {0, 10}:
-	// 	switch_scene(game_state, .GAMEPLAY)
-	// }
+	if column == 0 {
+		switch row {
+		case 9: // Leave
+			switch_scene(game_state, .GAMEPLAY)
+		}
+	} else {
+		
+	}
 }
 
 draw_depot_dialog :: proc(game_state: ^GameState, origin: Coord) {
