@@ -4,6 +4,7 @@ import "core:unicode/utf8"
 import rl "vendor:raylib"
 
 ENTER_MINIMUM_DISTANCE :: 20
+DEPOT_POSITION :: Coord{-30, 0}
 
 StructureType :: enum {
 	DEPOT,
@@ -54,7 +55,7 @@ place_structure :: proc(game_state: ^GameState, origin: Coord, type: StructureTy
 				char       = glyph,
 				coord      = pos,
 				foreground = is_highlight_cell ? rl.ORANGE : rl.WHITE,
-				background = rl.BLACK,
+				background = BACKGROUND_COLOR,
 				blocks     = glyph != ' ',
 			}
 			x += 1
@@ -83,8 +84,8 @@ set_structure_highlight :: proc(game_state: ^GameState, structure: Structure, hi
 	top_left := get_structure_top_left(structure.pos, definition)
 	hl := definition.highlight
 
-	fg := highlighted ? rl.BLACK : rl.ORANGE
-	bg := highlighted ? rl.ORANGE : rl.BLACK
+	fg := highlighted ? BACKGROUND_COLOR : rl.ORANGE
+	bg := highlighted ? rl.ORANGE : BACKGROUND_COLOR
 
 	for x in hl.start ..= hl.end {
 		pos := Coord{top_left.x + x, top_left.y + hl.row}

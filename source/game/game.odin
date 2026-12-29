@@ -16,6 +16,8 @@ run: bool
 DISPLAY_WIDTH :: 1920
 DISPLAY_HEIGHT :: 1080
 
+BACKGROUND_COLOR :: rl.Color{8, 8, 8, 255}
+
 game_state: GameState
 
 GameState :: struct {
@@ -68,7 +70,7 @@ init :: proc() {
 		spawn_collectable(&game_state, {offset_x, offset_y}, item_type, i)
 	}
 
-	place_structure(&game_state, {-30, 0}, .DEPOT)
+	place_structure(&game_state, DEPOT_POSITION, .DEPOT)
 
 	game_state.depot = {
 		
@@ -93,7 +95,7 @@ update :: proc() {
 	// -- Actual Drawing --
 	rl.BeginDrawing()
 	{
-		rl.ClearBackground({10, 10, 10, 255})
+		rl.ClearBackground(BACKGROUND_COLOR)
 		switch game_state.scene {
 		case .GAMEPLAY:
 			draw_gameplay_scene(&game_state)

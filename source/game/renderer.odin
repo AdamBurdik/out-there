@@ -11,7 +11,7 @@ render_world_glyph :: proc(
 	row: int,
 	glyph: rune,
 	foreground: rl.Color,
-	background := rl.BLACK,
+	background := BACKGROUND_COLOR,
 	flipped: bool = false,
 ) {
 	center_x := game_state.columns / 2
@@ -43,7 +43,7 @@ render_glyph :: proc(
 	row: int,
 	glyph: rune,
 	foreground: rl.Color,
-	background := rl.BLACK,
+	background := BACKGROUND_COLOR,
 	flipped: bool = false,
 	repeat: int = 1,
 ) {
@@ -67,7 +67,7 @@ render_border :: proc(
 	width: int,
 	height: int,
 	foreground := rl.WHITE,
-	background := rl.BLACK,
+	background := BACKGROUND_COLOR,
 	title: Maybe(string) = nil,
 ) {
 	if height < 1 {
@@ -141,7 +141,7 @@ render_glyph_string :: proc(
 	origin: Coord,
 	sequence: string,
 	foreground: rl.Color,
-	background := rl.BLACK,
+	background := BACKGROUND_COLOR,
 	flipped: bool = false,
 ) {
 	col := 0

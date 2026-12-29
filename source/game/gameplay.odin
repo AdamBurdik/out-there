@@ -96,7 +96,7 @@ highlight_last_n_from_trail :: proc(
 	game_state: ^GameState,
 	amount: int,
 	fg := rl.WHITE,
-	bg := rl.BLACK,
+	bg := BACKGROUND_COLOR,
 ) {
 	trail := &game_state.gameplay.trail
 
@@ -129,6 +129,8 @@ get_player_icon :: proc(game_state: ^GameState) -> rune {
 }
 
 draw_gameplay_scene :: proc(game_state: ^GameState) {
+	draw_background_props(game_state)
+
 	cell_size := rl.MeasureTextEx(get_font(game_state), "M", FONT_SIZE, 0)
 	cell_w := cell_size.x
 	cell_h := FONT_SIZE
@@ -154,7 +156,7 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 	for coord, collectable in game_state.gameplay.collectables_map {
 		text_color := collectable.color
 		if collectable.is_collected {
-			text_color = rl.BLACK}
+			text_color = BACKGROUND_COLOR}
 
 		definition := get_item_definition(collectable.item)
 
@@ -198,7 +200,7 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 		background_color := trail_cell.background
 
 		if trail_cell.is_highlighted {
-			text_color = rl.BLACK
+			text_color = BACKGROUND_COLOR
 			background_color = trail_cell.foreground
 		}
 
@@ -208,11 +210,11 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 			definition := get_item_definition(colectable.item)
 
 			if colectable.is_collected {
-				text_color = rl.BLACK
+				text_color = BACKGROUND_COLOR
 				background_color = colectable.color
 			} else if trail_cell.char == definition.sequence[collectable_cell.sequence_index] {
 				text_color = colectable.color
-				background_color = rl.BLACK
+				background_color = BACKGROUND_COLOR
 			} else {
 				background_color = rl.RED
 			}

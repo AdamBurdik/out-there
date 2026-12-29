@@ -4,7 +4,7 @@ import "core:math"
 import rl "vendor:raylib"
 
 BAND_WIDTH :: f32(5)
-PLAYER_RADIUS :: f32(30)
+BASE_PLAYER_RADIUS :: f64(30)
 
 FOG_FG :: rl.Color{45, 45, 48, 255}
 DARKNESS_CHARS := []rune{'▒', '░', ':', '.'}
@@ -42,6 +42,25 @@ get_structure_light_radius :: proc(structure_type: StructureType) -> f32 {
 	return 0
 }
 
+get_player_light_radius :: proc(game_state: ^GameState) -> f32 {
+	distance_from_depot := cell_dist(game_state.gameplay.player_pos, DEPOT_POSITION)
+
+	R :: f32(BASE_PLAYER_RADIUS) // 30 cells at distance 0
+	D :: f32(220.0) // Depot light hits 0 at 220 cells
+	P :: f32(0.6) // Curve shape
+
+    // Cool function that will make the light decrease nicely
+    // y = 30\left(\max\left(0,1-\frac{x}{220}\right)\right)^{0.6}\left\{x\ge0\right\}
+    // Just paste it into desmos or smth. I pasted it in here for future me
+	depot_light: f32 = 0
+	if distance_from_depot < D {
+		depot_light = R * math.pow(max(0.0, 1.0 - distance_from_depot / D), P)
+	}
+
+	upgrade_bonus := f32(0)
+	return depot_light + upgrade_bonus
+}
+
 draw_darkness :: proc(game_state: ^GameState) {
 	center_x := game_state.columns / 2
 	center_y := game_state.rows / 2
@@ -59,7 +78,7 @@ draw_darkness :: proc(game_state: ^GameState) {
 		for world_x := min_x; world_x <= max_x; world_x += 1 {
 			world := Coord{world_x, world_y}
 
-			best_t := darkness_t(cell_dist(world, player_pos), PLAYER_RADIUS)
+			best_t := darkness_t(cell_dist(world, player_pos), get_player_light_radius(game_state))
 
 			for structure in game_state.gameplay.structures {
 				d_struct := cell_dist_to_rect(world, structure.pos, structure.size)
