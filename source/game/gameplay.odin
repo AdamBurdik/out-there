@@ -11,47 +11,51 @@ ALLOWED_CHARS :: "abcdefghijklmnopqrstuvwxyz_-?!.,@#()[]"
 
 GameplayState :: struct {
 	// Player stuff
-	player_pos:          Coord,
-	camera_offset:       rl.Vector2,
-	camera_start_offset: rl.Vector2,
-	camera_moving_t:     f32,
-	player_direction:    CardinalDirection,
+	player_pos:                    Coord,
+	camera_offset:                 rl.Vector2,
+	camera_start_offset:           rl.Vector2,
+	camera_moving_t:               f32,
+	player_direction:              CardinalDirection,
 
 	// Trail
-	trail_map:           map[Coord]TrailCell,
-	trail:               [dynamic]Coord,
+	trail_map:                     map[Coord]TrailCell,
+	trail:                         [dynamic]Coord,
 
 	// Collectables
-	collectables_lookup: map[Coord]CollectableCell,
-	collectables_map:    map[int]Collectable,
+	collectables_lookup:           map[Coord]CollectableCell,
+	collectables_map:              map[int]Collectable,
 
 	// Inventory
-	inventory:           [5]ItemType,
+	inventory:                     [5]ItemType,
 
 	// Fixed cells
-	fixed_cells:         map[Coord]FixedCell,
+	fixed_cells:                   map[Coord]FixedCell,
 
 	// Structures
-	structures:          [dynamic]Structure,
+	structures:                    [dynamic]Structure,
 
 	// Money
-	money:               int,
+	money:                         int,
 
 	// Upgrades
-	upgrades:            map[UpgradeType]Upgrade,
+	upgrades:                      map[UpgradeType]Upgrade,
 
 	// Dialog
-	dialog:              Dialog,
+	dialog:                        Dialog,
 
 	// Tasks
-	active_tasks:        bit_set[Task],
-	completed_tasks:     bit_set[Task],
+	active_tasks:                  bit_set[Task],
+	completed_tasks:               bit_set[Task],
 
 	// Tips
-	current_tip:         Maybe(Tip),
+	current_tip:                   Maybe(Tip),
 
 	// Stats
-	characters_typed:    int,
+	characters_typed:              int,
+
+	// Non important stats
+	// Used for showing stuck? tip
+	characters_typed_stuck_streak: int,
 }
 
 FixedCell :: struct {

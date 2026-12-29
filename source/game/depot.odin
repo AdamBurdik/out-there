@@ -35,13 +35,13 @@ DEPOT_LINES := [DepotLineEvent][]string {
 		"air is kinda thick today.",
 		"show me what you found.",
 	},
-	.SELL            = {},
-	.SELL_ALL        = {},
-	.BUY             = {},
-	.CANT_AFFORD     = {},
-	.DELIVERY_ACCEPT = {},
-	.DELIVERY_ACTIVE = {},
-	.BAG_FULL        = {},
+	.SELL            = {""},
+	.SELL_ALL        = {""},
+	.BUY             = {""},
+	.CANT_AFFORD     = {""},
+	.DELIVERY_ACCEPT = {""},
+	.DELIVERY_ACTIVE = {""},
+	.BAG_FULL        = {""},
 }
 
 CURSOR_SLOTS := [][]Coord {
@@ -194,16 +194,36 @@ can_cursor_move_on :: proc(game_state: ^GameState, row: int, column: int) -> boo
 	return false
 }
 
+attempt_sell_item :: proc(game_state: ^GameState, slot: int) {
+	item_type := game_state.gameplay.inventory[slot]
+	if item_type == .NONE {
+		return
+	}
+
+	price := get_item_sell_price(item_type)
+	game_state.gameplay.inventory[slot] = .NONE
+	add_money(game_state, price)
+}
+
 on_cursor_press :: proc(game_state: ^GameState) {
 	row := game_state.depot.cursor_slot_row_index
 	column := game_state.depot.cursor_slot_column
 
 	if column == 0 {
 		switch row {
+		case 0, 1, 2, 3, 4:
+			attempt_sell_item(game_state, row)
+			depot_say(game_state, .SELL)
+		case 5:
+			for slot := 0; slot < len(game_state.gameplay.inventory); slot += 1 {
+				attempt_sell_item(game_state, slot)
+				depot_say(game_state, .SELL_ALL)
+			}
 		case 9:
 			// Leave
 			switch_scene(game_state, .GAMEPLAY)
 		}
+
 	} else {
 
 	}
@@ -346,6 +366,13 @@ draw_depot_scene :: proc(game_state: ^GameState) {
 	render_glyph_string(game_state, {origin.x + 5, origin.y + 18}, "leave", rl.WHITE)
 
 	draw_depot_cursor(game_state, {origin.x + 3, origin.y + 6})
+
+	render_glyph_string(
+		game_state,
+		{origin.x + DEPOT_UI_WIDTH - 9, origin.y + 1},
+		fmt.tprintf("%6d$", game_state.gameplay.money),
+		rl.WHITE,
+	)
 }
 
 update_depot_scene :: proc(game_state: ^GameState) {

@@ -7,6 +7,7 @@ Tip :: enum {
 	ANY_KEY_TO_MOVE,
 	CHANGE_DIRECTION,
 	ENTER_STRUCTURE,
+	STUCK,
 }
 
 TipDefinition :: struct {
@@ -17,6 +18,7 @@ TIP_DEFINITIONS := [Tip]TipDefinition {
 	.ANY_KEY_TO_MOVE  = {{"Type any key to move"}},
 	.CHANGE_DIRECTION = {{"Type up/down/left/right", "to change direction"}},
 	.ENTER_STRUCTURE  = {{"Type enter near structure", "to enter it"}},
+	.STUCK            = {{"Stuck? use backspace to", "delete typed chars"}},
 }
 
 show_tip :: proc(game_state: ^GameState, tip: Tip) {

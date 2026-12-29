@@ -11,9 +11,15 @@ on_character_typed :: proc(game_state: ^GameState, char: rune) {
 
 	if fixed_cell, exist := gameplay.fixed_cells[new_pos]; exist {
 		if fixed_cell.blocks {
+			gameplay.characters_typed_stuck_streak += 1
+			if gameplay.characters_typed_stuck_streak > 3 {
+				show_tip(game_state, .STUCK)
+			}
 			return
 		}
 	}
+
+	gameplay.characters_typed_stuck_streak = 0
 
 	append(&gameplay.trail, current_pos)
 	gameplay.trail_map[current_pos] = TrailCell {
