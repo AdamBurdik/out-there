@@ -55,8 +55,6 @@ get_tracker_character :: proc(game_state: ^GameState) -> (char: rune, distance: 
 		return
 	}
 
-	log.debugf("Angle: %f", angle)
-
 	idx := int(math.round(angle / 45)) % len(TRACKER_CHARACTERS)
 	return TRACKER_CHARACTERS[idx], int(dist), true
 }
