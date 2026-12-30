@@ -79,6 +79,12 @@ TrailCell :: struct {
 	is_highlighted: bool,
 }
 
+load_gameplay_state :: proc(game_state: ^GameState) {
+	if !has_seen_dialog(&game_state.gameplay.dialog, .INTRO_DIALOG) {
+		add_dialog_to_queue(&game_state.gameplay.dialog, .INTRO_DIALOG)
+	}
+}
+
 get_n_from_trail :: proc(game_state: ^GameState, amount: int) -> (string, int) {
 	trail := &game_state.gameplay.trail
 	builder := strings.builder_make(context.temp_allocator)
@@ -296,16 +302,7 @@ update_gameplay_scene :: proc(game_state: ^GameState) {
 	}
 
 	if ODIN_DEBUG {
-		if rl.IsKeyPressed(.F2) {
-			switch_scene(game_state, .DEPOT)
-		}
-		if rl.IsKeyPressed(.F3) {
-			add_dialog_to_queue(&game_state.gameplay.dialog, .INTRO_DIALOG)
-		}
-		if rl.IsKeyPressed(.F4) {
-			show_tip(game_state, .ANY_KEY_TO_MOVE)
-		}
-		if rl.IsKeyPressed(.F5) {
+		if rl.IsKeyPressed(.F1) {
 			add_money(game_state, 999)
 		}
 	}

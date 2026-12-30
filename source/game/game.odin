@@ -73,6 +73,9 @@ init :: proc() {
 	place_structure(&game_state, DEPOT_POSITION, .DEPOT)
 
 	game_state.depot = {}
+
+	// Switching to scene to trigger proper loading stuff
+	switch_scene(&game_state, .GAMEPLAY)
 }
 
 update :: proc() {
