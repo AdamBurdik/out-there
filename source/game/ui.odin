@@ -9,7 +9,7 @@ import rl "vendor:raylib"
 draw_dashboard_header :: proc(game_state: ^GameState, origin: Coord, draw: bool) -> Dimensions {
 	char, distance, ok := get_tracker_character(game_state)
 	if !ok {
-		return {0, 1}
+		return {0, 0}
 	}
 
 	text := fmt.tprintf("DEPOT: %2d%c          %4d$", distance, char, game_state.gameplay.money)
