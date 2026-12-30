@@ -7,7 +7,12 @@ import rl "vendor:raylib"
 
 @(private = "file")
 draw_dashboard_header :: proc(game_state: ^GameState, origin: Coord, draw: bool) -> Dimensions {
-	text := fmt.tprintf("DEPOT: 15↑          %4d$", game_state.gameplay.money)
+	char, distance, ok := get_tracker_character(game_state)
+	if !ok {
+		return {0, 1}
+	}
+
+	text := fmt.tprintf("DEPOT: %2d%c          %4d$", distance, char, game_state.gameplay.money)
 	if draw {
 		render_glyph_string(game_state, origin, text, rl.WHITE)
 	}

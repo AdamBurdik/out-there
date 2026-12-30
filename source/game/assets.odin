@@ -53,10 +53,14 @@ load_ascii_font :: proc(path: cstring, font_size: i32) -> rl.Font {
 		'∨',
 		'<',
 		'>',
-		'↑',
-		'↓',
-		'←',
 		'→',
+		'↗',
+		'↑',
+		'↖',
+		'←',
+		'↙',
+		'↓',
+		'↘',
 		'▲',
 	}
 	for r in extras {

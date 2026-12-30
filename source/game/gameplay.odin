@@ -56,6 +56,9 @@ GameplayState :: struct {
 	// Non important stats
 	// Used for showing stuck? tip
 	characters_typed_stuck_streak: int,
+
+	// Tracker
+	tracking_structure:            Maybe(StructureType),
 }
 
 FixedCell :: struct {
