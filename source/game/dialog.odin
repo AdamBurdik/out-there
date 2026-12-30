@@ -16,7 +16,6 @@ DialogId :: enum {
 	NONE,
 	INTRO_DIALOG,
 	FIRST_DEPOT_VISIT,
-
 	DEPOT_GENERIC,
 }
 
@@ -315,8 +314,19 @@ draw_dialog :: proc(game_state: ^GameState, dialog: ^Dialog) {
 
 	render_border(game_state, origin, box_width, box_height)
 	render_glyph(game_state, origin.x + 2, origin.y + 1, '[', rl.WHITE)
-	render_glyph_string(game_state, {origin.x + 4, origin.y + 1}, current_page.name, rl.WHITE)
-	render_glyph(game_state, origin.x + 5 + len(current_page.name), origin.y + 1, ']', rl.WHITE)
+	render_glyph_string(
+		game_state,
+		{origin.x + 4, origin.y + 1},
+		current_page.name,
+		rl.WHITE,
+	)
+	render_glyph(
+		game_state,
+		origin.x + 5 + len(current_page.name),
+		origin.y + 1,
+		']',
+		rl.WHITE,
+	)
 
 	char_count := 0
 	outer: for line, i in current_page.lines {
@@ -336,5 +346,6 @@ draw_dialog :: proc(game_state: ^GameState, dialog: ^Dialog) {
 		{origin.x + (box_width - 7) / 2, origin.y + box_height + 2},
 		"[space]",
 		rl.GRAY,
+		TRANSPARENT_COLOR,
 	)
 }

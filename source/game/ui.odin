@@ -114,4 +114,5 @@ draw_ui_overlay :: proc(game_state: ^GameState) {
 		draw_dialog(game_state, &game_state.gameplay.dialog)
 	}
 	draw_tips(game_state)
+	// render_border(game_state, {10, 10}, 20, 20, rl.BLUE, background = rl.RED)
 }

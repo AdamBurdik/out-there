@@ -7,6 +7,8 @@ import rl "vendor:raylib"
 ASSET_MAP: map[string][]byte
 ASSETS_SOUND_EFFECTS: []runtime.Load_Directory_File = #load_directory("../../assets/sound_effects")
 
+TRANSPARENT_COLOR :: rl.Color{0, 0, 0, 0}
+
 iosevka_font: rl.Font
 jetbrains_mono_font: rl.Font
 
