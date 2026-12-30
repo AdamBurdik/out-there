@@ -9,27 +9,6 @@ BASE_PLAYER_RADIUS :: f64(30)
 FOG_FG :: rl.Color{45, 45, 48, 255}
 DARKNESS_CHARS := []rune{'▒', '░', ':', '.'}
 
-cell_dist :: proc(a, b: Coord) -> f32 {
-	dx := f32(a.x - b.x)
-	dy := f32(a.y - b.y) * 2.0
-	return math.sqrt(dx * dx + dy * dy)
-}
-
-cell_dist_to_rect :: proc(p: Coord, origin: Coord, size: Dimensions) -> f32 {
-	clamped := Coord {
-		clamp(p.x, origin.x, origin.x + max(0, size.width - 1)),
-		clamp(p.y, origin.y, origin.y + max(0, size.height - 1)),
-	}
-	return cell_dist(p, clamped)
-}
-
-hash01 :: proc(x, y: int) -> f32 {
-	h := u32(x) * 374761393 + u32(y) * 668265263
-	h = (h ~ (h >> 13)) * 1274126177
-	h = h ~ (h >> 16)
-	return f32(h & 0xFFFF) / 65535.0
-}
-
 darkness_t :: proc(dist, inner: f32) -> f32 {
 	return (dist - inner) / BAND_WIDTH
 }
