@@ -1,7 +1,7 @@
 package game
 
-import rl "vendor:raylib"
 import log "core:log"
+import rl "vendor:raylib"
 
 Collectable :: struct {
 	id:           int,
@@ -35,6 +35,11 @@ check_collectable :: proc(game_state: ^GameState, collectable: ^Collectable) -> 
 
 	if !give_item(game_state, collectable.item) {
 		return false
+	}
+
+	game_state.gameplay.garbage_collected += 1
+	if game_state.gameplay.garbage_collected >= 8 {
+		add_dialog_to_queue(&game_state.gameplay.dialog, .DEPOT_RADIO)
 	}
 
 	collectable.is_collected = true

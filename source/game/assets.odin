@@ -64,6 +64,14 @@ load_ascii_font :: proc(path: cstring, font_size: i32) -> rl.Font {
 		'↓',
 		'↘',
 		'▲',
+		'а',
+		'н',
+		'г',
+		'с',
+		'т',
+		'р',
+		'е',
+		'м',
 	}
 	for r in extras {
 		append(&codepoints, r)

@@ -16,6 +16,9 @@ DialogId :: enum {
 	NONE,
 	INTRO_DIALOG,
 	FIRST_DEPOT_VISIT,
+	DEPOT_EARLY_RETURN,
+	DEPOT_FIRST_TURN_IN,
+	DEPOT_RADIO,
 	DEPOT_GENERIC,
 }
 
@@ -48,9 +51,30 @@ DialogPageDef :: struct {
 }
 
 DIALOG_DEFINITIONS := #partial [DialogId][]DialogPageDef {
-	.NONE              = {},
-	.INTRO_DIALOG      = {{"???", "..."}, {"???", "are you alive?"}},
-	.FIRST_DEPOT_VISIT = {{"???", "woah, I cant believe it... you are actually alive."}},
+	.NONE                = {},
+	.INTRO_DIALOG        = {{"???", "..."}, {"???", "are you alive?"}},
+	.FIRST_DEPOT_VISIT   = {
+		{"???", "woah, I cant believe it... you are actually alive."},
+		{"???", "caught your emergency ping. im kinda impressed that my receiver actually works."},
+		{"???", "anyway. who are you?"},
+		{"???", "you dont remember? what a coincidence..."},
+		{
+			"???",
+			"if you can actually survive out there, be useful and bring me some wires or other garbage you find.",
+		},
+	},
+	.DEPOT_EARLY_RETURN  = {{"???", "thats not three. go back out."}},
+	.DEPOT_FIRST_TURN_IN = {
+		{"???", "you actually did it. thought you would die or get lost out there."},
+		{"???", "know what? bring me more of it and i will pay you."},
+	},
+	.DEPOT_RADIO         = {
+		{"???", "hello? can you hear me?"},
+		{"???", "IT WORKED!"},
+		{"???", "with that scrap you brought me i got the old transmitter working."},
+		{"???", "it has some weird text on it ангстрем-2029."},
+		{"???", "i wonder what that is."},
+	},
 }
 
 has_seen_dialog :: proc(dialog: ^Dialog, id: DialogId) -> bool {
@@ -254,8 +278,13 @@ hide_dialog :: proc(game_state: ^GameState, dialog: ^Dialog, dialog_instance: ^D
 		give_task(game_state, .INTO_GET_TO_DEPOT)
 		show_tip(game_state, .ANY_KEY_TO_MOVE)
 		track_structure(game_state, .DEPOT)
-	case .FIRST_DEPOT_VISIT:
+	case .FIRST_DEPOT_VISIT, .DEPOT_EARLY_RETURN:
+		switch_scene(game_state, .GAMEPLAY)
+	case .DEPOT_FIRST_TURN_IN:
+		clear_inventory(game_state)
+		game_state.depot.unlocked = true
 	case .DEPOT_GENERIC:
+	case .DEPOT_RADIO:
 	}
 }
 
@@ -314,19 +343,8 @@ draw_dialog :: proc(game_state: ^GameState, dialog: ^Dialog) {
 
 	render_border(game_state, origin, box_width, box_height)
 	render_glyph(game_state, origin.x + 2, origin.y + 1, '[', rl.WHITE)
-	render_glyph_string(
-		game_state,
-		{origin.x + 4, origin.y + 1},
-		current_page.name,
-		rl.WHITE,
-	)
-	render_glyph(
-		game_state,
-		origin.x + 5 + len(current_page.name),
-		origin.y + 1,
-		']',
-		rl.WHITE,
-	)
+	render_glyph_string(game_state, {origin.x + 4, origin.y + 1}, current_page.name, rl.WHITE)
+	render_glyph(game_state, origin.x + 5 + len(current_page.name), origin.y + 1, ']', rl.WHITE)
 
 	char_count := 0
 	outer: for line, i in current_page.lines {

@@ -35,7 +35,10 @@ DEPOT
 │    lamp      1 -> 2      80$      deliver to TOWER           │
 │    -                              pay on drop-off            │
 │                                                              │
-│    leave                                                  00 │
+│  SUIT (64%)                                                  │
+│    repair    64 -> 100   25$                                 │
+│                                                              │
+│    leave                                                     │
 └──────────────────────────────────────────────────────────────┘
                         [wasd]  [space]
 
@@ -110,4 +113,50 @@ Few groups know about each other, but cant communicate -> bad radio equipment.
 and sends them a message with cordinates of depot. ??? is sceptical of player and just tells them
 to gather some garbage so ??? can improve their radio. ??? believes player will die outside.
 When player brings garbage to depot, ??? offers to give money for it. 
-- 
+
+
+STORY FLOW:
+1. Spawn
+    - Dialog:
+        - "are you alive?"
+    - "..."
+    - Unlock: task -> reach DEPOT, tip -> any key to move
+
+2. Reach DEPOT
+
+3. First depot visit
+    - Dialog:
+        - "woah, i cant believe it... you are actually alive."
+        - "caught your emergency ping. im kinda impressed that my receiver actually works."
+        - "anyway. who are you?"
+        - "you dont remember? what a coincidence..."
+        - "if you can actually survive out there, be useful and bring me some wires or other garbage you find."
+    - Unlock: task -> collect 3 any garbage
+
+4. Early Return (repeatable, < 3 garbage)
+    - Dialog: "thats not three. go back out."
+
+5. First turn in
+    - Trigger: enter DEPOT with >= 3 garbage
+    - Dialog:
+        - "you actually did it. thought you would die or get lost out there."
+        - "know what? bring me more of it and i will pay you."
+    - Unlock: depot sell and upgrades
+
+6. Suit repair
+    - Trigger: enter DEPOT with <= 50% of suit health
+    - Dialog:
+        - "that suit of yours, looks kinda damaged."
+        - "i could repair it for you."
+    - Unlock: depot repair
+
+7. Radio
+    - Trigger: randomly on gargabe collection when >= 8 garbage sold total
+    - Dialog:
+        - "hello? can you hear me?"
+        - "IT WORKED!"
+        - "with that scrap you brought me i got the old transmitter working."
+        - "it has some weird text on it ангстрем-2029."
+        - "i wonder what that is."
+
+8. TODO: Deliveries

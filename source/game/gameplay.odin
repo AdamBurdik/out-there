@@ -26,7 +26,7 @@ GameplayState :: struct {
 	collectables_map:              map[int]Collectable,
 
 	// Inventory
-	inventory:                     [5]ItemType,
+	inventory:                     [MAXIMUM_INVENTORY_SIZE]ItemType,
 
 	// Fixed cells
 	fixed_cells:                   map[Coord]FixedCell,
@@ -52,6 +52,7 @@ GameplayState :: struct {
 
 	// Stats
 	characters_typed:              int,
+	garbage_collected:             int,
 
 	// Non important stats
 	// Used for showing stuck? tip

@@ -11,6 +11,9 @@ DEPOT_UI_HEIGHT :: 15
 DEPOT_MAX_DIALOG_WIDTH :: DEPOT_UI_WIDTH - 6
 
 DepotState :: struct {
+	unlocked:              bool,
+	repair_unlocked:       bool,
+	delivery_unlocked:     bool,
 	dialog:                Dialog,
 	last_event:            DepotLineEvent,
 	last_index:            int,
@@ -89,6 +92,15 @@ load_depot_scene :: proc(game_state: ^GameState) {
 	if !has_seen_dialog(&game_state.depot.dialog, .FIRST_DEPOT_VISIT) {
 		add_dialog_to_queue(&game_state.depot.dialog, .FIRST_DEPOT_VISIT, DEPOT_MAX_DIALOG_WIDTH)
 	} else {
+		if !game_state.depot.unlocked {
+			if get_inventory_item_amount(game_state) < 3 {
+				add_dialog_to_queue(&game_state.depot.dialog, .DEPOT_EARLY_RETURN)
+			} else {
+				add_dialog_to_queue(&game_state.depot.dialog, .DEPOT_FIRST_TURN_IN)
+			}
+			return
+		}
+
 		depot_say(game_state, .ENTER)
 	}
 }
@@ -434,22 +446,32 @@ draw_depot_scene :: proc(game_state: ^GameState) {
 	center_y := game_state.rows / 2
 
 	origin := Coord{center_x - DEPOT_UI_WIDTH / 2, center_y - DEPOT_UI_HEIGHT / 2 + 4}
-	draw_depot_dialog(game_state, {origin.x, origin.y - 5})
-
-	render_border(game_state, origin, DEPOT_UI_WIDTH, DEPOT_UI_HEIGHT)
-	draw_depot_bag(game_state, {origin.x + 3, origin.y + 1})
-	draw_depot_upgrades(game_state, {origin.x + 3, origin.y + 9})
-	draw_depot_deliveries(game_state, {origin.x + 3 + 31, origin.y + 1})
-	render_glyph_string(game_state, {origin.x + 5, origin.y + 14}, "leave", rl.WHITE)
-
-	draw_depot_cursor(game_state, {origin.x + 3, origin.y + 2})
-
-	render_glyph_string(
+	draw_depot_dialog(
 		game_state,
-		{origin.x + DEPOT_UI_WIDTH - 9, origin.y + 1},
-		fmt.tprintf("%6d$", game_state.gameplay.money),
-		rl.WHITE,
+		{origin.x, origin.y - 5 + (10 if !game_state.depot.unlocked else 0)},
 	)
+
+	if game_state.depot.unlocked {
+		render_border(game_state, origin, DEPOT_UI_WIDTH, DEPOT_UI_HEIGHT)
+		draw_depot_bag(game_state, {origin.x + 3, origin.y + 1})
+		draw_depot_upgrades(game_state, {origin.x + 3, origin.y + 9})
+		if game_state.depot.delivery_unlocked {
+			draw_depot_deliveries(game_state, {origin.x + 3 + 31, origin.y + 1})
+		}
+		if game_state.depot.delivery_unlocked {
+			// TODO: draw_depot_suit
+		}
+		render_glyph_string(game_state, {origin.x + 5, origin.y + 14}, "leave", rl.WHITE)
+
+		draw_depot_cursor(game_state, {origin.x + 3, origin.y + 2})
+
+		render_glyph_string(
+			game_state,
+			{origin.x + DEPOT_UI_WIDTH - 9, origin.y + 1},
+			fmt.tprintf("%6d$", game_state.gameplay.money),
+			rl.WHITE,
+		)
+	}
 }
 
 update_depot_scene :: proc(game_state: ^GameState) {

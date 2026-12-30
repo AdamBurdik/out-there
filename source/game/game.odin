@@ -57,7 +57,7 @@ init :: proc() {
 	// Give base bag upgrade, so everyone starts with 3 slots
 	give_upgrade(&game_state, {.BAG, 3})
 
-	for i := 0; i < 10; i += 1 {
+	for i := 0; i < 50; i += 1 {
 		item_type := random.choice_enum(ItemType)
 		if item_type == .NONE {
 			i -= 1
