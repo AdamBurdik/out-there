@@ -47,7 +47,7 @@ draw_dashboard_expansion :: proc(
 	origin := Coord{dashboard_origin.x, dashboard_origin.y - 5}
 
 	render_border(game_state, origin, dashboard_width, 4)
-	render_border(game_state, origin, 11, 4)
+	render_border(game_state, origin, 9 + (2 if dashboard.cursor_pos.x == 0 else 0), 4)
 
 	categories_offset := 2 if dashboard.cursor_pos.x == 0 else 0
 
@@ -67,18 +67,19 @@ draw_dashboard_expansion :: proc(
 
 	render_glyph(
 		game_state,
-		origin.x + 2 + dashboard.cursor_pos.x * 10,
+		origin.x + 2 + dashboard.cursor_pos.x * 8,
 		origin.y + 1 + dashboard.cursor_pos.y,
 		'>',
 		rl.WHITE,
 	)
 
-	stuff_origin := Coord{origin.x + 12 + (2 if dashboard.cursor_pos.x == 1 else 0), origin.y + 1}
+	stuff_origin := Coord{origin.x + 12 , origin.y + 1}
 
 	switch game_state.gameplay.dashboard.selected_field {
 	case .TRACKER:
 		draw_tracker_category(game_state, stuff_origin)
 	case .LAMP:
 		draw_lamp_category(game_state, stuff_origin)
+
 	}
 }

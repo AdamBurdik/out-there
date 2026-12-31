@@ -43,19 +43,21 @@ move_cursor :: proc(game_state: ^GameState, dir: Coord) {
 	// Vertical movement
 	if dir.y != 0 {
 		row = math.min(math.max(0, row + dir.y), get_row_count_in_column(game_state, column) - 1)
-
-		switch row {
-		case 0:
-			dashboard.selected_field = .TRACKER
-		case 1:
-			dashboard.selected_field = .LAMP
-		}
 	}
 
 	// Horizontal movement
 	if dir.x != 0 {
 		column = math.min(math.max(0, column + dir.x), 1)
 		row = clamp(row, 0, get_row_count_in_column(game_state, column) - 1)
+	}
+
+	if column == 0 {
+		switch row {
+		case 0:
+			dashboard.selected_field = .TRACKER
+		case 1:
+			dashboard.selected_field = .LAMP
+		}
 	}
 
 	dashboard.cursor_pos.x = column
@@ -180,7 +182,7 @@ draw_dashboard :: proc(game_state: ^GameState) {
 
 	border_width := max(31, size.width + 4)
 	border_height := size.height
-	origin: Coord = {2, game_state.rows - border_height - 2}
+	origin: Coord = {2, game_state.rows - border_height - 3}
 
 	// Main dashboard idk
 	render_border(game_state, origin, border_width, border_height)
@@ -189,6 +191,24 @@ draw_dashboard :: proc(game_state: ^GameState) {
 	// Dashboard expansion
 	if game_state.gameplay.dashboard.is_expanded {
 		draw_dashboard_expansion(game_state, origin, border_width)
+	}
+
+	if game_state.gameplay.dashboard.is_expanded {
+		render_glyph_string(
+			game_state,
+			{origin.x + (border_width - 20) / 2, origin.y + size.height + 2},
+			"[↑←↓→] [TAB] [ENTER]",
+			rl.GRAY,
+			TRANSPARENT_COLOR,
+		)
+	} else {
+		render_glyph_string(
+			game_state,
+			{origin.x + (border_width - 5) / 2, origin.y + size.height + 2},
+			"[TAB]",
+			rl.GRAY,
+			TRANSPARENT_COLOR,
+		)
 	}
 }
 
