@@ -4,7 +4,7 @@ import "core:unicode/utf8"
 import rl "vendor:raylib"
 
 ENTER_MINIMUM_DISTANCE :: 20
-DEPOT_POSITION :: Coord{-30, 0}
+DEPOT_POSITION :: Coord{-30, 5}
 
 StructureType :: enum {
 	DEPOT,
@@ -26,6 +26,7 @@ StructureDefinitionHighlight :: struct {
 StructureDefinition :: struct {
 	layout:    []string,
 	highlight: StructureDefinitionHighlight,
+	label:     string,
 }
 
 STRUCTURE_DEFINITIONS := [StructureType]StructureDefinition {
@@ -37,7 +38,12 @@ STRUCTURE_DEFINITIONS := [StructureType]StructureDefinition {
 			"    enter    ",
 		},
 		highlight = {3, 4, 8},
+		label = "Depot",
 	},
+}
+
+get_structure_label :: proc(structure_type: StructureType) -> string {
+	return STRUCTURE_DEFINITIONS[structure_type].label
 }
 
 place_structure :: proc(game_state: ^GameState, origin: Coord, type: StructureType) {

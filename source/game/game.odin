@@ -53,6 +53,7 @@ init :: proc() {
 	game_state.gameplay = {
 		player_direction = .RIGHT,
 		player_pos       = {20, 20},
+		is_lamp_on       = true,
 	}
 	// Give base bag upgrade, so everyone starts with 3 slots
 	give_upgrade(&game_state, {.BAG, 3})

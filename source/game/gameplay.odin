@@ -41,7 +41,7 @@ GameplayState :: struct {
 	upgrades:                      map[UpgradeType]Upgrade,
 
 	// Dialog
-	dialog:                        Dialog,
+	using dialog:                  Dialog,
 
 	// Tasks
 	active_tasks:                  bit_set[Task],
@@ -59,7 +59,13 @@ GameplayState :: struct {
 	characters_typed_stuck_streak: int,
 
 	// Tracker
-	tracking_structure:            Maybe(StructureType),
+	using tracker:                 Tracker,
+
+	// UI
+	dashboard:                     Dashboard,
+
+	// Settings ig?
+	is_lamp_on:                    bool,
 }
 
 FixedCell :: struct {
@@ -310,6 +316,8 @@ update_gameplay_scene :: proc(game_state: ^GameState) {
 	if current, ok := game_state.gameplay.dialog.current_instance.?; ok {
 		update_dialog(game_state, &game_state.gameplay.dialog)
 	}
+
+	update_dashboard(game_state)
 }
 
 set_player_pos :: proc(game_state: ^GameState, new_pos: Coord) {

@@ -5,6 +5,17 @@ import "core:math"
 
 TRACKER_CHARACTERS := []rune{'→', '↗', '↑', '↖', '←', '↙', '↓', '↘'}
 
+Tracker :: struct {
+	tracking_structure: Maybe(StructureType),
+	elements:           [dynamic]TrackerField,
+}
+
+TrackerField :: struct {
+	structure:  StructureType,
+	is_unknown: bool, // Replaces the name in UI with ???. for more dramatic effect
+	coord:      Coord,
+}
+
 get_angle_and_distance_from_structure :: proc(
 	game_state: ^GameState,
 	origin: Coord,
@@ -61,4 +72,13 @@ get_tracker_character :: proc(game_state: ^GameState) -> (char: rune, distance: 
 
 track_structure :: proc(game_state: ^GameState, structure_type: StructureType) {
 	game_state.gameplay.tracking_structure = structure_type
+}
+
+add_structure_to_tracker_element :: proc(
+	game_state: ^GameState,
+	structure: StructureType,
+	coord: Coord,
+	unknown := false,
+) {
+	append(&game_state.gameplay.elements, {structure, unknown, coord})
 }

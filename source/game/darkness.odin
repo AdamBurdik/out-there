@@ -37,7 +37,8 @@ get_player_light_radius :: proc(game_state: ^GameState) -> f32 {
 	}
 
 	upgrade_bonus: f32 = 0
-	if upgrade := get_upgrade(game_state, .LIGHT); upgrade != nil {
+	if upgrade := get_upgrade(game_state, .LIGHT);
+	   upgrade != nil && game_state.gameplay.is_lamp_on {
 		upgrade_bonus = f32(upgrade.level * LIGHT_UPGRADE_BASE)
 	}
 	return depot_light + upgrade_bonus

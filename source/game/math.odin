@@ -1,5 +1,6 @@
 package game
 
+import "core:fmt"
 import "core:log"
 import math "core:math"
 import random "core:math/rand"
@@ -15,6 +16,14 @@ CardinalDirection :: enum {
 Coord :: struct {
 	x: int,
 	y: int,
+}
+
+format_x_coord :: proc(x: int) -> string {
+	return fmt.tprintf("%d%c", math.abs(x), 'W' if x < 0 else 'E')
+}
+
+format_y_coord :: proc(y: int) -> string {
+	return fmt.tprintf("%d%c", math.abs(y), 'N' if y < 0 else 'S')
 }
 
 Dimensions :: struct {

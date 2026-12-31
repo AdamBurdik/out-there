@@ -58,6 +58,7 @@ DEPOT_LINES := [DepotLineEvent][]string {
 	.BAG_FULL        = {""},
 }
 
+@(private = "file")
 CURSOR_SLOTS := [][]Coord {
 	{
 		// Bag
@@ -121,6 +122,7 @@ depot_say :: proc(game_state: ^GameState, event: DepotLineEvent) {
 	add_dialog_to_queue_raw(&depot.dialog, .DEPOT_GENERIC, {{"???", pool[idx]}})
 }
 
+@(private="file")
 move_cursor :: proc(game_state: ^GameState, dir: Coord) {
 	depot := &game_state.depot
 
@@ -161,6 +163,7 @@ move_cursor :: proc(game_state: ^GameState, dir: Coord) {
 	depot.cursor_slot_row_index = row
 }
 
+@(private="file")
 find_nearest_valid_row :: proc(
 	game_state: ^GameState,
 	column: int,
@@ -189,6 +192,7 @@ find_nearest_valid_row :: proc(
 	return 0, false
 }
 
+@(private="file")
 can_cursor_move_on :: proc(game_state: ^GameState, row: int, column: int) -> bool {
 	log.debugf("row: %d column: %d", row, column)
 	if column == 0 {
