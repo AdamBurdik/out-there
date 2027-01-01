@@ -94,7 +94,7 @@ draw_dashboard_header :: proc(game_state: ^GameState, origin: Coord, draw: bool)
 		return {0, 0}
 	}
 
-	text := fmt.tprintf("DEPOT: %2d%c          %4d$", distance, char, game_state.gameplay.money)
+	text := fmt.tprintf("DEPOT: %2d%c", distance, char)
 	if draw {
 		render_glyph_string(game_state, origin, text, rl.WHITE)
 	}
@@ -192,6 +192,14 @@ draw_dashboard :: proc(game_state: ^GameState) {
 	if game_state.gameplay.dashboard.is_expanded {
 		draw_dashboard_expansion(game_state, origin, border_width)
 	}
+
+	// Money
+	render_glyph_string(
+		game_state,
+		{origin.x + border_width - 7, origin.y + 1},
+		fmt.tprintf("%4d$", game_state.gameplay.money),
+		rl.WHITE,
+	)
 
 	if game_state.gameplay.dashboard.is_expanded {
 		render_glyph_string(
