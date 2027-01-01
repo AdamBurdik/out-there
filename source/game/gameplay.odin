@@ -144,6 +144,59 @@ get_player_icon :: proc(game_state: ^GameState) -> rune {
 	log.panicf("Unhandled CardinalDirection case: %v", game_state.gameplay.player_direction)
 }
 
+get_trail_prefix_amount :: proc(game_state: ^GameState, text: string) -> int {
+	text_len := len(text)
+	trail_len := len(game_state.gameplay.trail)
+
+	if text_len == 0 || trail_len == 0 {
+		return 0
+	}
+
+	max_match := min(text_len, trail_len)
+
+	for match_len := max_match; match_len >= 1; match_len -= 1 {
+		prefix := text[:match_len]
+		is_match := true
+
+		start_idx := trail_len - match_len
+		for char, i in prefix {
+			coord := game_state.gameplay.trail[start_idx + i]
+			cell := game_state.gameplay.trail_map[coord]
+
+			if cell.char != char {
+				is_match = false
+				break
+			}
+		}
+
+		if is_match {
+			return match_len
+		}
+	}
+
+	return 0
+}
+
+draw_helper_arrows :: proc(game_state: ^GameState) {
+	center_x := game_state.columns / 2
+	center_y := game_state.rows / 2
+
+	switch game_state.gameplay.player_direction {
+	case .UP:
+		render_glyph(game_state, center_x - 1, center_y - 4 + get_trail_prefix_amount(game_state, "left"), '<', rl.ORANGE) // Left
+		render_glyph(game_state, center_x + 1, center_y - 5 + get_trail_prefix_amount(game_state, "right"), '>', rl.ORANGE) // Right
+	case .DOWN:
+		render_glyph(game_state, center_x - 1, center_y + 4 - get_trail_prefix_amount(game_state, "left"), '<', rl.ORANGE) // Left
+		render_glyph(game_state, center_x + 1, center_y + 5 - get_trail_prefix_amount(game_state, "right"), '>', rl.ORANGE) // Right
+	case .LEFT:
+		render_glyph(game_state, center_x - 2 + get_trail_prefix_amount(game_state, "up"), center_y - 1, '∧', rl.ORANGE) // Up
+		render_glyph(game_state, center_x - 4 + get_trail_prefix_amount(game_state, "down"), center_y + 1, '∨', rl.ORANGE) // Down
+	case .RIGHT:
+		render_glyph(game_state, center_x + 2 - get_trail_prefix_amount(game_state, "up"), center_y - 1, '∧', rl.ORANGE) // Up
+		render_glyph(game_state, center_x + 4 - get_trail_prefix_amount(game_state, "down"), center_y + 1, '∨', rl.ORANGE) // Down
+	}
+}
+
 draw_gameplay_scene :: proc(game_state: ^GameState) {
 	draw_background_props(game_state)
 
@@ -253,6 +306,8 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 		get_player_icon(game_state),
 		rl.WHITE,
 	)
+
+	draw_helper_arrows(game_state)
 
 	draw_darkness(game_state)
 
