@@ -19,8 +19,8 @@ UpgradeDefinition :: struct {
 }
 
 UPGRADE_DEFINITIONS := [UpgradeType]UpgradeDefinition {
-	.BAG   = {"bag", 100, 5},
-	.LIGHT = {"light", 120, 5},
+	.BAG   = {"bag", 75, 5},
+	.LIGHT = {"light", 35, 5},
 }
 
 get_upgrade_definition :: proc(upgrade: UpgradeType) -> UpgradeDefinition {
