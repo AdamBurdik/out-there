@@ -2,6 +2,8 @@ package game
 
 import rl "vendor:raylib"
 
+TRAIL_HIDE_THRESHOLD :: 64
+
 on_character_typed :: proc(game_state: ^GameState, char: rune) {
 	gameplay := &game_state.gameplay
 
@@ -43,5 +45,14 @@ on_character_typed :: proc(game_state: ^GameState, char: rune) {
 
 	if has_tip(game_state, .ANY_KEY_TO_MOVE) && game_state.gameplay.characters_typed > 10 {
 		show_tip(game_state, .CHANGE_DIRECTION)
+	}
+
+	trail_len := len(game_state.gameplay.trail)
+	if trail_len >= TRAIL_HIDE_THRESHOLD {
+		last := game_state.gameplay.trail[trail_len - TRAIL_HIDE_THRESHOLD]
+		trail_cell, ok := &game_state.gameplay.trail_map[last]
+		if ok {
+			trail_cell.foreground = PROP_FG
+		}
 	}
 }
