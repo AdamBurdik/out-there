@@ -201,6 +201,14 @@ draw_main_menu_scene :: proc(game_state: ^GameState) {
 		'>',
 		rl.WHITE,
 	)
+
+	render_glyph_string(
+		game_state,
+		{categories_origin.x + 1, categories_origin.y + 6},
+		"[↑←↓→] [ENTER]",
+		rl.GRAY,
+		TRANSPARENT_COLOR,
+	)
 }
 
 update_main_menu_scene :: proc(game_state: ^GameState) {
