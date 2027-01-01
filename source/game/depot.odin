@@ -51,7 +51,7 @@ DEPOT_LINES := [DepotLineEvent][]string {
 		"all garbage.",
 		"next time get better things.",
 	},
-	.BUY             = {""},
+	.BUY             = {"good choice.", "as you wish.", "do you really want that?", "you should reconsider..."},
 	.CANT_AFFORD     = {"come once you got money.", "not today.", "this is no charity."},
 	.DELIVERY_ACCEPT = {""},
 	.DELIVERY_ACTIVE = {""},
