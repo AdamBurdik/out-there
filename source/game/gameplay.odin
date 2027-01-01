@@ -289,7 +289,7 @@ update_gameplay_scene :: proc(game_state: ^GameState) {
 		set_player_pos(game_state, trail_coord)
 		gameplay.player_direction = trail_cell.direction
 		delete_key(&gameplay.trail_map, trail_coord)
-		rl.PlaySound(click_sound_effect)
+		play_click_sound()
 
 		check_structures(game_state)
 	}

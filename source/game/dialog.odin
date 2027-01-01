@@ -308,9 +308,7 @@ update_dialog :: proc(game_state: ^GameState, dialog: ^Dialog) {
 				wave := math.sin(f32(dialog.char_counter) * 0.35) * 0.05
 				pitch := (0.95 - progress * 0.15) + wave + random.float32_range(-0.02, 0.02)
 
-				rl.SetSoundVolume(click_sound_effect, 0.25)
-				rl.SetSoundPitch(click_sound_effect, pitch)
-				rl.PlaySound(click_sound_effect)
+				play_click_sound(0.25, pitch)
 			}
 		} else {
 			dialog.char_counter_t -= game_state.dt / CHARACTER_APPEAR_COOLDOWN

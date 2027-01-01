@@ -33,7 +33,7 @@ on_character_typed :: proc(game_state: ^GameState, char: rune) {
 
 	set_player_pos(game_state, new_pos)
 
-	rl.PlaySound(click_sound_effect)
+	play_click_sound()
 
 	check_actions(game_state)
 	check_collectables(game_state)

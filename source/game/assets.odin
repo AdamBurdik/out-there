@@ -108,3 +108,9 @@ get_font :: proc(game_state: ^GameState) -> rl.Font {
 	// TODO: Do some settings or smth
 	return jetbrains_mono_font
 }
+
+play_click_sound :: proc(volume: f32 = 1, pitch: f32 = 1) {
+	rl.SetSoundVolume(click_sound_effect, volume)
+	rl.SetSoundPitch(click_sound_effect, pitch)
+	rl.PlaySound(click_sound_effect)
+}
