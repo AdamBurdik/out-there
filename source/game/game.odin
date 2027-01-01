@@ -21,13 +21,14 @@ BACKGROUND_COLOR :: rl.Color{8, 8, 8, 255}
 game_state: GameState
 
 GameState :: struct {
-	dt:       f32,
-	scene:    Scene,
-	gameplay: GameplayState,
-	depot:    DepotState,
-	rows:     int,
-	columns:  int,
-	cell_w:   f32,
+	dt:        f32,
+	scene:     Scene,
+	gameplay:  GameplayState,
+	depot:     DepotState,
+	main_menu: MainMenuState,
+	rows:      int,
+	columns:   int,
+	cell_w:    f32,
 }
 
 init :: proc() {
@@ -73,10 +74,8 @@ init :: proc() {
 
 	place_structure(&game_state, DEPOT_POSITION, .DEPOT)
 
-	game_state.depot = {}
-
 	// Switching to scene to trigger proper loading stuff
-	switch_scene(&game_state, .GAMEPLAY)
+	switch_scene(&game_state, .MAIN_MENU)
 }
 
 update :: proc() {
@@ -92,6 +91,8 @@ update :: proc() {
 		update_gameplay_scene(&game_state)
 	case .DEPOT:
 		update_depot_scene(&game_state)
+	case .MAIN_MENU:
+		update_main_menu_scene(&game_state)
 	}
 
 	// -- Actual Drawing --
@@ -103,6 +104,8 @@ update :: proc() {
 			draw_gameplay_scene(&game_state)
 		case .DEPOT:
 			draw_depot_scene(&game_state)
+		case .MAIN_MENU:
+			draw_main_menu_scene(&game_state)
 		}
 
 		if ODIN_DEBUG {
