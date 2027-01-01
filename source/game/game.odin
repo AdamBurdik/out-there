@@ -29,6 +29,7 @@ GameState :: struct {
 	rows:      int,
 	columns:   int,
 	cell_w:    f32,
+	settings:  Settings,
 }
 
 init :: proc() {

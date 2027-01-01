@@ -183,17 +183,65 @@ draw_helper_arrows :: proc(game_state: ^GameState) {
 
 	switch game_state.gameplay.player_direction {
 	case .UP:
-		render_glyph(game_state, center_x - 1, center_y - 4 + get_trail_prefix_amount(game_state, "left"), '<', rl.ORANGE) // Left
-		render_glyph(game_state, center_x + 1, center_y - 5 + get_trail_prefix_amount(game_state, "right"), '>', rl.ORANGE) // Right
+		render_glyph(
+			game_state,
+			center_x - 1,
+			center_y - 4 + get_trail_prefix_amount(game_state, "left"),
+			'<',
+			rl.ORANGE,
+		) // Left
+		render_glyph(
+			game_state,
+			center_x + 1,
+			center_y - 5 + get_trail_prefix_amount(game_state, "right"),
+			'>',
+			rl.ORANGE,
+		) // Right
 	case .DOWN:
-		render_glyph(game_state, center_x - 1, center_y + 4 - get_trail_prefix_amount(game_state, "left"), '<', rl.ORANGE) // Left
-		render_glyph(game_state, center_x + 1, center_y + 5 - get_trail_prefix_amount(game_state, "right"), '>', rl.ORANGE) // Right
+		render_glyph(
+			game_state,
+			center_x - 1,
+			center_y + 4 - get_trail_prefix_amount(game_state, "left"),
+			'<',
+			rl.ORANGE,
+		) // Left
+		render_glyph(
+			game_state,
+			center_x + 1,
+			center_y + 5 - get_trail_prefix_amount(game_state, "right"),
+			'>',
+			rl.ORANGE,
+		) // Right
 	case .LEFT:
-		render_glyph(game_state, center_x - 2 + get_trail_prefix_amount(game_state, "up"), center_y - 1, '∧', rl.ORANGE) // Up
-		render_glyph(game_state, center_x - 4 + get_trail_prefix_amount(game_state, "down"), center_y + 1, '∨', rl.ORANGE) // Down
+		render_glyph(
+			game_state,
+			center_x - 2 + get_trail_prefix_amount(game_state, "up"),
+			center_y - 1,
+			'∧',
+			rl.ORANGE,
+		) // Up
+		render_glyph(
+			game_state,
+			center_x - 4 + get_trail_prefix_amount(game_state, "down"),
+			center_y + 1,
+			'∨',
+			rl.ORANGE,
+		) // Down
 	case .RIGHT:
-		render_glyph(game_state, center_x + 2 - get_trail_prefix_amount(game_state, "up"), center_y - 1, '∧', rl.ORANGE) // Up
-		render_glyph(game_state, center_x + 4 - get_trail_prefix_amount(game_state, "down"), center_y + 1, '∨', rl.ORANGE) // Down
+		render_glyph(
+			game_state,
+			center_x + 2 - get_trail_prefix_amount(game_state, "up"),
+			center_y - 1,
+			'∧',
+			rl.ORANGE,
+		) // Up
+		render_glyph(
+			game_state,
+			center_x + 4 - get_trail_prefix_amount(game_state, "down"),
+			center_y + 1,
+			'∨',
+			rl.ORANGE,
+		) // Down
 	}
 }
 
@@ -307,7 +355,9 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 		rl.WHITE,
 	)
 
-	draw_helper_arrows(game_state)
+	if game_state.settings.helper_arrows {
+		draw_helper_arrows(game_state)
+	}
 
 	draw_darkness(game_state)
 
